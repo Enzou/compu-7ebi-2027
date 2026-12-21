@@ -138,3 +138,20 @@ tr:last-child td{border-bottom:0}
   .doc,.caja,.hero{border:0;padding:0}
   a{color:inherit}
 }
+
+/* Contador */
+.hoy-caja{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:center}
+#contador{background:var(--cabeza);color:#fbf1e4;border-radius:12px;padding:16px 18px}
+#contador.en-receso{background:#2f4a66}
+.cd-cab{display:flex;align-items:center;gap:10px}
+.cd-ico{font-size:28px;line-height:1}
+.cd-tit{margin:0;font-size:14px;letter-spacing:1px;text-transform:uppercase;color:#e8d6c1;font-weight:700}
+.cd-reloj{display:flex;gap:8px;margin:8px 0}
+.cd-celda{flex:1;background:rgba(255,255,255,.1);border-radius:10px;padding:8px 4px;text-align:center}
+.cd-num{display:block;font-size:clamp(26px,4vw,38px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;color:#fff}
+.cd-u{font-size:13px;color:#e8d6c1}
+.cd-que{margin:0;color:#fbf1e4;font-size:17px}
+.cd-que span{color:#e8d6c1;font-size:15px}
+.cd-fin{margin:0;font-size:18px}
+@media (max-width:820px){.hoy-caja{grid-template-columns:1fr}}
+.hoy-caja.solo{grid-template-columns:1fr}

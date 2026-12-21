@@ -18,7 +18,7 @@
     var html;
     if (hoyISO < S[0].ini) {
       var dias = Math.ceil((new Date(S[0].ini + 'T00:00:00') - new Date(hoyISO + 'T00:00:00')) / 864e5);
-      html = '<span class="big">🌱</span><div><strong>El curso empieza el lunes 1 de marzo de 2027</strong><p>Faltan ' + dias + ' días. Arrancamos con la presentación del curso y los acuerdos de trabajo.</p></div>';
+      html = '<span class="big">🌱</span><div><strong>Primera semana: 1 al 5 de marzo</strong><p>Arrancamos con la presentación del curso y los acuerdos de trabajo. En la semana 2 hacemos la actividad diagnóstica.</p></div>';
     } else if (hoyISO > addDays(S[S.length - 1].fin, 2)) {
       html = '<span class="big">🎓</span><div><strong>Terminaron las clases de 2027</strong><p>¡Gracias por el año! Mirá el calendario de ANEP para las fechas de diciembre y febrero.</p></div>';
     } else if (actual && actual.mod === '–') {
@@ -26,7 +26,43 @@
     } else if (actual) {
       html = '<span class="big">📍</span><div><strong>Semana ' + actual.sem + ' · ' + (nombres[actual.mod] || '') + '</strong><p>' + actual.tema + '</p><p><a href="' + (location.pathname.indexOf('cronograma') > -1 ? '#semanas' : 'cronograma.html#semanas') + '">Ver el cronograma completo →</a></p></div>';
     }
-    if (html) caja.innerHTML = html; else caja.parentNode.hidden = true;
+    if (html) caja.innerHTML = html; else caja.hidden = true;
+  }
+
+  // Contador: comienzo de clases → próximo receso → fin de cursos
+  var cont = document.getElementById('contador');
+  if (cont) {
+    var at = function (iso, h) { return new Date(iso + 'T' + (h || '00:00') + ':00'); };
+    // Cada hito: hasta cuándo se cuenta y qué se muestra. Si estamos en un receso, se cuenta la vuelta a clase.
+    var HITOS = [
+      { desde: null,         hasta: at('2027-03-01'), titulo: 'para el comienzo de clases', icono: '🎒', meta: 'Lunes 1 de marzo de 2027' },
+      { desde: at('2027-03-01'), hasta: at('2027-03-22'), titulo: 'para la Semana de Turismo', icono: '🏖️', meta: 'Del 22 al 28 de marzo' },
+      { desde: at('2027-03-22'), hasta: at('2027-03-29'), titulo: 'para volver a clase', icono: '🔙', meta: 'Estamos en la Semana de Turismo · volvemos el lunes 29 de marzo', receso: true },
+      { desde: at('2027-03-29'), hasta: at('2027-06-28'), titulo: 'para el receso de julio', icono: '❄️', meta: 'Del 28 de junio al 2 de julio' },
+      { desde: at('2027-06-28'), hasta: at('2027-07-05'), titulo: 'para volver a clase', icono: '🔙', meta: 'Estamos en el receso de julio · volvemos el lunes 5 de julio', receso: true },
+      { desde: at('2027-07-05'), hasta: at('2027-09-20'), titulo: 'para el receso de setiembre', icono: '🌸', meta: 'Del 20 al 24 de setiembre' },
+      { desde: at('2027-09-20'), hasta: at('2027-09-27'), titulo: 'para volver a clase', icono: '🔙', meta: 'Estamos en el receso de setiembre · volvemos el lunes 27 de setiembre', receso: true },
+      { desde: at('2027-09-27'), hasta: at('2027-11-27'), titulo: 'para el fin de cursos', icono: '🎓', meta: 'Último día de clase: viernes 26 de noviembre' }
+    ];
+    var dos = function (n) { return String(n).padStart(2, '0'); };
+    var celda = function (n, u) { return '<div class="cd-celda"><span class="cd-num">' + n + '</span><span class="cd-u">' + u + '</span></div>'; };
+    var ultimo = '';
+    var tic = function () {
+      var ahora = new Date(), h = null;
+      for (var i = 0; i < HITOS.length; i++) {
+        if ((!HITOS[i].desde || ahora >= HITOS[i].desde) && ahora < HITOS[i].hasta) { h = HITOS[i]; break; }
+      }
+      if (!h) { cont.hidden = true; cont.parentNode.classList.add('solo'); return; }
+      var ms = h.hasta - ahora, s = Math.floor(ms / 1000);
+      var d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+      var html = '<div class="cd-cab"><span class="cd-ico" aria-hidden="true">' + h.icono + '</span><div><p class="cd-tit">Faltan</p></div></div>' +
+        '<div class="cd-reloj" role="timer" aria-label="Faltan ' + d + ' días ' + h.titulo + '">' +
+        celda(d, d === 1 ? 'día' : 'días') + celda(dos(hh), 'horas') + celda(dos(mm), 'min') + celda(dos(ss), 'seg') + '</div>' +
+        '<p class="cd-que"><strong>' + h.titulo + '</strong><br><span>' + h.meta + '</span></p>';
+      if (html !== ultimo) { cont.innerHTML = html; ultimo = html; }
+      cont.classList.toggle('en-receso', !!h.receso);
+    };
+    tic(); setInterval(tic, 1000);
   }
 
   // Resaltar la semana actual y filtros
