@@ -1,5 +1,6 @@
 // Semana actual, filtros del cronograma e índice activo. Sin dependencias.
 (function () {
+  document.documentElement.classList.add('js');
   var S = window.SEMANAS || [];
   var hoyISO = (function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
   var nombres = { 'Intro': 'Módulo introductorio', '1': 'Módulo 1 · Ciudadanía digital', '2': 'Módulo 2 · Dispositivos e Internet', '3': 'Módulo 3 · Datos e información', '4': 'Módulo 4 · Algoritmos', '5': 'Módulo 5 · Programación', '6': 'Módulo 6 · Inteligencia artificial', '7': 'Módulo 7 · Proyecto final' };
@@ -77,6 +78,33 @@
       filas.forEach(function (tr) { tr.hidden = !(f === 'todos' || tr.dataset.mod === f); });
     });
   });
+
+  // Teoría: subpestañas por unidad (sincronizadas con el #)
+  var tabs = document.querySelectorAll('.subtab');
+  if (tabs.length) {
+    var mostrar = function (id, enfocar) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute('aria-controls') === id;
+        t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+        if (on && enfocar) t.focus();
+      });
+    };
+    var desdeHash = function () {
+      var h = location.hash.slice(1), id = h.split('-')[0];
+      if (!document.getElementById(id) || !document.getElementById(id).classList.contains('panel')) id = tabs[0].getAttribute('aria-controls');
+      mostrar(id);
+      if (h && h !== id && document.getElementById(h)) document.getElementById(h).scrollIntoView();
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { history.replaceState(null, '', '#' + t.getAttribute('aria-controls')); mostrar(t.getAttribute('aria-controls')); window.scrollTo({ top: document.querySelector('.subtabs').offsetTop - 70 }); });
+      t.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (d) { var n = tabs[(i + d + tabs.length) % tabs.length]; n.click(); n.focus(); }
+      });
+    });
+    window.addEventListener('hashchange', desdeHash); desdeHash();
+  }
 
   // Índice: marcar la sección visible
   var links = document.querySelectorAll('.indice a');
