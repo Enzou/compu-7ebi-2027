@@ -1,0 +1,971 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Correo Aula</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: app de una pantalla al estilo webmail — barra superior, carpetas a la izquierda, lista/lectura al centro, ventana de redacción flotante */
+:root{
+  --bg:#eef3f6; --surface:#ffffff; --surface-2:#e6eef2; --hover:#dde8ed; --fg:#1a232b; --muted:#56636f; --line:#d6e0e6;
+  --accent:#0a7680; --on-accent:#ffffff; --accent-soft:#cfeced; --accent-ink:#064a50;
+  --star:#c98a00; --danger:#b3362c; --danger-soft:#fbe4e1; --warn-bg:#fff2d6; --warn-ink:#6e4400; --ok:#1d7a3d;
+  --shadow:0 10px 32px rgba(10,40,52,.22);
+  --font:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10161b; --surface:#182027; --surface-2:#202a33; --hover:#26323c; --fg:#e4eaef; --muted:#9aa8b4; --line:#2c3843;
+  --accent:#4cc3cb; --on-accent:#05292c; --accent-soft:#143c40; --accent-ink:#9fe6ea;
+  --star:#f2c14e; --danger:#ff8a7e; --danger-soft:#3d1f1c; --warn-bg:#3a2c10; --warn-ink:#ffd58a; --ok:#6fd38f;
+  --shadow:0 10px 32px rgba(0,0,0,.55); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#10161b; --surface:#182027; --surface-2:#202a33; --hover:#26323c; --fg:#e4eaef; --muted:#9aa8b4; --line:#2c3843;
+  --accent:#4cc3cb; --on-accent:#05292c; --accent-soft:#143c40; --accent-ink:#9fe6ea;
+  --star:#f2c14e; --danger:#ff8a7e; --danger-soft:#3d1f1c; --warn-bg:#3a2c10; --warn-ink:#ffd58a; --ok:#6fd38f;
+  --shadow:0 10px 32px rgba(0,0,0,.55); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.app{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%}
+header.top{display:flex;align-items:center;gap:8px;padding-block:10px}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted)}
+.iconbtn:hover{background:var(--hover);color:var(--fg)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:19px;letter-spacing:-.01em;padding-right:16px;min-width:0}
+.logo .mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.logo .mark svg{width:20px;height:20px}
+.search{flex:1;min-width:0;max-width:680px;display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:999px;padding:0 6px 0 14px;height:46px}
+.search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:15px}
+.search:focus-within{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.top .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-weight:600;color:var(--fg);white-space:nowrap}
+.pill:hover{background:var(--hover)}
+.pill[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink)}
+.pill .count{background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:12px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.pill.pulse{animation:pulse .7s ease}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
+.me{background:#7a4fc4}
+
+.ribbon{font-size:12.5px;color:var(--warn-ink);background:var(--warn-bg);border-radius:10px;padding:7px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.ribbon svg{width:16px;height:16px}
+
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:8px;min-height:0;padding-bottom:16px}
+nav.side{display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:0}
+.compose-btn{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 22px 0 18px;border-radius:16px;background:var(--accent-soft);color:var(--accent-ink);font-weight:600;font-size:15px;margin:0 0 14px;align-self:flex-start}
+.compose-btn:hover{box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.folder{display:flex;align-items:center;gap:16px;height:36px;padding:0 14px 0 18px;border-radius:999px;color:var(--fg);text-align:left;width:100%}
+.folder:hover{background:var(--hover)}
+.folder.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
+.folder .n{margin-left:auto;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.side .label{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:18px 18px 6px;font-weight:600}
+.contact{display:flex;align-items:center;gap:10px;padding:5px 18px;border-radius:999px;color:var(--fg);width:100%;text-align:left}
+.contact:hover{background:var(--hover)}
+.contact .avatar{width:24px;height:24px;font-size:10px}
+.contact span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+main.main{background:var(--surface);border-radius:16px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.toolbar{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);min-height:52px;flex:none}
+.toolbar h1{font-size:16px;font-weight:700;margin:0 8px}
+.toolbar .meta{margin-left:auto;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;padding-right:6px}
+.scroll{overflow:auto;flex:1;min-height:0}
+.empty{padding:56px 24px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--fg);font-size:16px;margin-bottom:6px}
+.note{margin:12px 16px 4px;padding:10px 14px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:13px}
+
+.row{display:grid;grid-template-columns:34px 190px minmax(0,1fr) auto 64px;align-items:center;gap:8px;padding:0 14px 0 8px;height:44px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--surface)}
+.row:hover{box-shadow:inset 0 0 0 999px var(--hover)}
+.row.unread{background:var(--surface)}
+.row.read{background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
+.row .who,.row .subj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.unread .who,.row.unread .s{font-weight:700}
+.row .snip{color:var(--muted)}
+.row .when{text-align:right;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row.unread .when{color:var(--fg);font-weight:700}
+.row .clip{color:var(--muted)} .row .clip svg{width:16px;height:16px}
+.draftlabel{color:var(--danger)}
+.starbtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.starbtn:hover{background:var(--hover)}
+.starbtn.on{color:var(--star)} .starbtn.on svg{fill:currentColor}
+.flagsus{font-size:11px;font-weight:700;color:var(--danger);background:var(--danger-soft);padding:2px 7px;border-radius:999px;margin-right:6px}
+
+.read-view{padding:20px 24px 32px;max-width:860px}
+.read-view h2{font-size:22px;font-weight:600;margin:0 0 18px;text-wrap:balance;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;background:var(--surface-2);color:var(--muted);padding:2px 8px;border-radius:6px}
+.sender{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:start}
+.sender .avatar{width:40px;height:40px;font-size:15px}
+.sender .nm{font-weight:700}
+.sender .em{color:var(--muted);font-weight:400;font-size:13px;word-break:break-all}
+.sender .tome{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:2px}
+.linkbtn{color:var(--accent);font-weight:600}
+.linkbtn:hover{text-decoration:underline}
+.details{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.details dt{color:var(--muted);text-align:right}
+.details dd{margin:0;word-break:break-word}
+.sender .date{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.body{white-space:pre-wrap;line-height:1.6;font-size:15px;margin:20px 0 0 52px;max-width:65ch;word-wrap:break-word}
+.atts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0 52px}
+.att{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:0;max-width:260px}
+.att .ext{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none;text-transform:uppercase}
+.att .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13px}
+.att .sz{color:var(--muted);font-size:12px}
+.att .x{color:var(--muted);margin-left:4px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 0 52px}
+.btn-o{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line);font-weight:600}
+.btn-o:hover{background:var(--hover)}
+.alert{margin:0 0 18px;border-radius:12px;padding:12px 16px;background:var(--danger-soft);color:var(--fg);border:1px solid color-mix(in srgb,var(--danger) 35%,transparent)}
+.alert strong{color:var(--danger)}
+.alert ul{margin:6px 0 8px;padding-left:20px;line-height:1.55}
+
+/* Redactar */
+.compose{position:fixed;right:max(24px,calc(env(safe-area-inset-right,0px) + 16px));bottom:0;width:min(520px,calc(100vw - 32px));background:var(--surface);border-radius:14px 14px 0 0;box-shadow:var(--shadow);display:flex;flex-direction:column;z-index:30;max-height:calc(100% - 80px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.compose.min .cbody{display:none}
+.chead{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 16px;background:var(--surface-2);border-radius:14px 14px 0 0;font-weight:600;cursor:pointer}
+.chead span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chead .iconbtn{width:32px;height:32px}
+.cbody{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.field{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:0 16px;min-height:42px;flex-wrap:wrap}
+.field label{color:var(--muted);min-width:48px}
+.field input{flex:1;min-width:120px;border:0;outline:none;background:transparent;height:40px}
+.field .from{flex:1;color:var(--fg);padding:11px 0}
+.field .tog{color:var(--muted);font-size:13px;padding:4px 6px;border-radius:6px}
+.field .tog:hover{background:var(--hover);color:var(--fg)}
+.hint{display:none;width:100%;font-size:12px;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:6px 10px;margin:0 0 8px}
+.guide .hint{display:block}
+textarea#c-body{border:0;outline:none;resize:none;background:transparent;padding:14px 16px;min-height:200px;line-height:1.55;font-size:15px;flex:1}
+.bodywrap{display:flex;flex-direction:column;position:relative}
+.bodywrap .hint{margin:0 16px 8px;width:auto}
+.c-atts{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px}
+.c-atts .att{padding:6px 8px;max-width:100%}
+.c-atts .att .ext{width:26px;height:26px;font-size:9px}
+.cfoot{display:flex;align-items:center;gap:6px;padding:10px 12px 12px 16px;position:relative}
+.send{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 22px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:700}
+.send:hover{filter:brightness(1.08)}
+.cfoot .spacer{flex:1}
+.cerr{margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:var(--danger-soft);color:var(--fg);font-size:13.5px;border:1px solid color-mix(in srgb,var(--danger) 35%,transparent)}
+.cerr strong{color:var(--danger)}
+.cconfirm{margin:10px 16px 0;padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn-ink);font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cconfirm span{flex:1 1 200px}
+.cconfirm button{font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid currentColor}
+.menu{position:absolute;bottom:56px;left:120px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;width:260px;z-index:5}
+.menu button,.menu label{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left;cursor:pointer}
+.menu button:hover,.menu label:hover{background:var(--hover)}
+.menu small{display:block;color:var(--muted);padding:6px 10px 2px;font-size:11.5px;line-height:1.4}
+.menu .ext{width:24px;height:24px;border-radius:6px;font-size:8px;font-weight:700;color:#fff;display:grid;place-items:center;text-transform:uppercase}
+
+/* Guía */
+[data-help]{position:relative}
+.hb{display:none}
+.guide .hb{display:grid;place-items:center;position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:700;z-index:4;box-shadow:0 0 0 2px var(--surface);animation:pop .3s ease}
+@keyframes pop{from{transform:scale(.4)}}
+.field .hb,.toolbar .hb{top:4px;right:4px}
+.helpcard{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(440px,calc(100vw - 32px));background:var(--fg);color:var(--bg);border-radius:14px;padding:14px 16px 14px 18px;z-index:60;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.helpcard h3{margin:0;font-size:15px}
+.helpcard p{margin:0;grid-column:1/-1;line-height:1.5;font-size:13.5px;opacity:.92}
+.helpcard .iconbtn{width:28px;height:28px;color:inherit}
+.helpcard .iconbtn:hover{background:rgba(127,127,127,.25)}
+
+.toast{position:fixed;left:max(24px,calc(env(safe-area-inset-left,0px) + 16px));bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);border-radius:10px;padding:12px 14px 12px 18px;display:flex;align-items:center;gap:14px;z-index:50;box-shadow:var(--shadow);max-width:calc(100vw - 32px)}
+.toast button{color:var(--accent-soft);font-weight:700;padding:4px 6px;border-radius:6px}
+:root[data-theme="dark"] .toast button{color:var(--accent-ink)}
+.toast button:hover{background:rgba(127,127,127,.25)}
+
+/* Retos */
+.scrim{position:fixed;inset:0;background:rgba(5,20,25,.35);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:var(--surface);z-index:45;box-shadow:var(--shadow);display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top,0px)) max(20px,calc(env(safe-area-inset-right,0px) + 16px)) calc(16px + env(safe-area-inset-bottom,0px)) 20px}
+.drawer h2{margin:0;font-size:19px}
+.drawer .dh{display:flex;align-items:center;justify-content:space-between}
+.drawer p.lead{color:var(--muted);margin:6px 0 14px;line-height:1.5}
+.bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .4s}
+.prog{font-size:12.5px;color:var(--muted);margin-bottom:12px;font-variant-numeric:tabular-nums}
+.retos{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.retos li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line)}
+.retos li.done{background:var(--accent-soft);border-color:transparent}
+.retos .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.retos li.done .ck{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.retos .ck svg{width:14px;height:14px;stroke-width:3}
+.retos b{display:block;font-weight:600}
+.retos span{color:var(--muted);font-size:12.5px;line-height:1.4}
+.retos li.done span{color:var(--accent-ink)}
+.reset{margin-top:12px;align-self:flex-start;color:var(--muted);font-size:13px;text-decoration:underline}
+
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  nav.side{position:fixed;left:0;top:0;bottom:0;width:280px;background:var(--surface);z-index:45;padding:calc(16px + env(safe-area-inset-top,0px)) 10px 16px max(10px,env(safe-area-inset-left,0px));transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow)}
+  nav.side.open{transform:none}
+  .row{grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"star who when" "star subj clip";height:auto;padding:8px 14px 8px 8px;row-gap:2px}
+  .row .starbtn{grid-area:star;align-self:start}
+  .row .who{grid-area:who} .row .subj{grid-area:subj} .row .when{grid-area:when} .row .clip{grid-area:clip;justify-self:end}
+  .body,.atts,.actions{margin-left:0}
+  .read-view{padding:16px}
+}
+@media (min-width:861px){ #menuBtn{display:none} }
+@media (max-width:620px){
+  .logo .txt,.pill .lbl{display:none}
+  .pill{padding:0 10px}
+  .logo{padding-right:4px}
+  .compose{right:0;left:0;width:auto;top:0;max-height:none;border-radius:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+  .chead{border-radius:0}
+  .menu{left:12px}
+  .sender{grid-template-columns:40px minmax(0,1fr)}
+  .sender .date{grid-column:2}
+}
+/* Historia animada */
+:root{--s-sky:#bfe4f0;--s-wall:#d8ebee;--s-floor:#c99c70;--s-wood:#9a683f;--s-ink:#22313a;--s-white:#ffffff;--s-grass:#9acb78;--s-water:#4aa0d6;--s-cloud:#ffffff;--s-red:#d8453a;--s-sun:#f6c445}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s-sky:#1b3a50;--s-wall:#21343c;--s-floor:#57412f;--s-wood:#7a5434;--s-ink:#0c1317;--s-white:#e6eff3;--s-grass:#4c7a3a;--s-water:#3a85b8;--s-cloud:#c7d5dc;--s-red:#e0584d;--s-sun:#f2c14e}}
+:root[data-theme="dark"]{--s-sky:#1b3a50;--s-wall:#21343c;--s-floor:#57412f;--s-wood:#7a5434;--s-ink:#0c1317;--s-white:#e6eff3;--s-grass:#4c7a3a;--s-water:#3a85b8;--s-cloud:#c7d5dc;--s-red:#e0584d;--s-sun:#f2c14e}
+.f-sky{fill:var(--s-sky)}.f-wall{fill:var(--s-wall)}.f-floor{fill:var(--s-floor)}.f-wood{fill:var(--s-wood)}.f-ink{fill:var(--s-ink)}.f-white{fill:var(--s-white)}.f-grass{fill:var(--s-grass)}.f-water{fill:var(--s-water)}.f-cloud{fill:var(--s-cloud)}.f-red{fill:var(--s-red)}.f-sun{fill:var(--s-sun)}.f-accent{fill:var(--accent)}.f-muted{fill:var(--muted)}
+.s-ink{stroke:var(--s-ink)}.s-white{stroke:var(--s-white)}.s-water{stroke:var(--s-water)}.s-accent{stroke:var(--accent)}
+.story{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.scard{width:min(780px,100%);display:flex;flex-direction:column;gap:14px}
+.shead{display:flex;align-items:center;gap:10px}
+.shead .logo{font-size:16px;padding:0}
+.shead .logo .mark{width:28px;height:28px;border-radius:8px}
+.shead .ep{margin-left:auto;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.stage{border-radius:20px;overflow:hidden;background:var(--s-sky);box-shadow:0 2px 0 var(--line)}
+.stage svg{display:block;width:100%;height:auto}
+.stage text{font-family:var(--font);font-weight:700}
+.dlg{display:flex;flex-direction:column;gap:8px;min-height:150px}
+.line{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;animation:lineIn .45s ease backwards;animation-delay:var(--d)}
+.line .avatar{width:40px;height:40px;font-size:13px}
+.line .bub{background:var(--surface);border-radius:4px 16px 16px 16px;padding:9px 14px;font-size:15.5px;line-height:1.45;box-shadow:0 1px 0 var(--line)}
+.line .bub b{display:block;font-size:12.5px;color:var(--muted);margin-bottom:1px}
+.line.narr .bub{background:transparent;box-shadow:none;padding-left:0;font-style:italic;color:var(--muted)}
+.line.narr .avatar{background:var(--surface-2);color:var(--muted)}
+.line.narr .avatar svg{width:20px;height:20px}
+@keyframes lineIn{from{opacity:0;transform:translateY(8px)}}
+.sfoot{display:flex;align-items:center;gap:10px}
+.bob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(-3px) scaleY(1.01)}}
+.spin{animation:spin 8s linear infinite;transform-box:view-box}
+@keyframes spin{to{transform:rotate(360deg)}}
+.drop{animation:drop 1.1s linear infinite}
+@keyframes drop{from{transform:translateY(-6px);opacity:0}30%{opacity:1}to{transform:translateY(34px);opacity:0}}
+.drift{animation:drift 9s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(40px)}}
+.flyenv{offset-path:path('M150 205 Q330 10 505 190');offset-rotate:0deg;animation:flyenv 3.2s ease-in-out infinite}
+@keyframes flyenv{0%{offset-distance:0%;opacity:0}8%{opacity:1}75%{offset-distance:100%;opacity:1}85%,100%{offset-distance:100%;opacity:0}}
+.ping{animation:ping 3.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ping{0%,72%{transform:scale(.2);opacity:0}78%{opacity:1}100%{transform:scale(1.6);opacity:0}}
+.popin{animation:popin .5s cubic-bezier(.3,1.6,.6,1) 1.2s backwards,shake .5s ease 1.8s 3;transform-box:fill-box;transform-origin:center}
+@keyframes popin{from{transform:scale(.3);opacity:0}}
+@keyframes shake{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.floaty{animation:floaty 1.6s ease-in-out infinite;transform-box:fill-box}
+@keyframes floaty{50%{transform:translateY(-8px)}}
+.walkin{animation:walkin .9s ease-out .2s backwards}
+@keyframes walkin{from{transform:translateX(-80px);opacity:0}}
+
+/* Introducción */
+.intro{position:fixed;inset:0;z-index:80;background:rgba(5,25,30,.55);display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.icard{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);width:min(560px,100%);display:flex;flex-direction:column;overflow:hidden;animation:rise .35s ease}
+@keyframes rise{from{transform:translateY(16px);opacity:0}}
+.istage{padding:24px 26px 8px;min-height:340px;display:flex;flex-direction:column;gap:12px}
+.istep{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.icard h2{margin:0;font-size:24px;line-height:1.2;text-wrap:balance}
+.icard p{margin:0;font-size:15.5px;line-height:1.55;color:var(--fg)}
+.icard .soft{color:var(--muted);font-size:14px}
+.ifoot{display:flex;align-items:center;gap:10px;padding:14px 20px 20px}
+.dots{display:flex;gap:6px;flex:1}
+.dots button{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots button.on{background:var(--accent);width:24px;border-radius:999px}
+.ibtn{height:44px;padding:0 22px;border-radius:999px;font-weight:700;font-size:15px}
+.ibtn.pri{background:var(--accent);color:var(--on-accent)}
+.ibtn.sec{color:var(--muted)} .ibtn.sec:hover{background:var(--hover)}
+.flow{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 0 6px;flex-wrap:wrap}
+.flow .node{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;width:96px;text-align:center}
+.flow .node .avatar{width:52px;height:52px;font-size:17px}
+.flow .cloud{width:52px;height:52px;border-radius:16px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center}
+.flow .cloud svg{width:28px;height:28px}
+.flow .arrow{color:var(--muted);position:relative}
+.flow .env{position:absolute;left:-4px;top:-4px;width:20px;height:20px;color:var(--accent);animation:fly 2.4s ease-in-out infinite}
+@keyframes fly{0%{transform:translateX(-30px);opacity:0}30%,70%{opacity:1}100%{transform:translateX(30px);opacity:0}}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.compare div{background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.compare b{display:block;margin-bottom:2px}
+.addr{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;font-size:clamp(18px,5vw,26px);font-weight:700;padding:16px 0 4px;font-variant-ligatures:none}
+.addr span{display:flex;flex-direction:column;align-items:center;gap:8px}
+.addr code{font-family:inherit;padding:8px 10px;border-radius:10px}
+.addr small{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.a1 code{background:#e3d8f7;color:#3d1f72} .a2 code{background:var(--warn-bg);color:var(--warn-ink)} .a3 code{background:var(--accent-soft);color:var(--accent-ink)}
+:root[data-theme="dark"] .a1 code{background:#2f2448;color:#d9c8ff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .a1 code{background:#2f2448;color:#d9c8ff}}
+.quiz{display:grid;gap:6px}
+.quiz button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid var(--line);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+.quiz button:hover{background:var(--hover)}
+.quiz button.ok{background:color-mix(in srgb,var(--ok) 16%,var(--surface));border-color:var(--ok)}
+.quiz button.bad{background:var(--danger-soft);border-color:var(--danger)}
+.quiz em{font-family:var(--font);font-style:normal;font-size:12.5px;font-weight:600}
+.parts{display:grid;gap:8px}
+.parts div{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:baseline;border-bottom:1px dashed var(--line);padding-bottom:7px;font-size:14.5px;line-height:1.45}
+.parts b{color:var(--accent-ink);background:var(--accent-soft);border-radius:6px;padding:2px 8px;font-size:13px;text-align:center}
+.tips{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.tips li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;font-size:14.5px;line-height:1.45}
+.tips .ti{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent-ink)}
+.tips .ti svg{width:20px;height:20px}
+.mission{background:var(--accent-soft);color:var(--accent-ink);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center}
+.mission .avatar{width:48px;height:48px;font-size:16px}
+.mission p{color:inherit;font-size:14.5px}
+.minilist{display:flex;flex-wrap:wrap;gap:6px}
+.minilist span{font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.linkintro{margin-top:4px;align-self:flex-start;color:var(--accent);font-weight:600;font-size:13.5px}
+@media (max-width:480px){.istage{padding:20px 18px 6px;min-height:0}.icard h2{font-size:21px}.compare{grid-template-columns:1fr}.ifoot{padding:12px 14px 16px}.ibtn{padding:0 16px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="app" id="app">
+  <header class="top">
+    <button class="iconbtn" id="menuBtn" data-act="menu" aria-label="Abrir carpetas"><svg class="i"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <div class="logo"><div class="mark"><svg class="i"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div><span class="txt">Correo Aula</span></div>
+    <div class="search" data-help="buscar">
+      <svg class="i" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Buscar en el correo" aria-label="Buscar en el correo" autocomplete="off">
+    </div>
+    <div class="spacer"></div>
+    <button class="pill" id="guideBtn" data-act="guide" aria-pressed="true" title="Mostrar u ocultar la ayuda"><svg class="i"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/></svg><span class="lbl">Guía</span></button>
+    <button class="pill" id="retosBtn" data-act="retos"><svg class="i"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span class="lbl">Retos</span><span class="count" id="retosCount">0/10</span></button>
+    <div data-help="cuenta"><div class="avatar me" title="Alex Silva · alex.silva@aula.ejemplo">AS</div></div>
+  </header>
+  <div class="ribbon"><svg class="i"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Simulador para practicar. Ningún correo sale de esta página: las personas y direcciones son inventadas y todo se reinicia al recargar.</span></div>
+  <div class="shell">
+    <nav class="side" id="side"></nav>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+
+<div class="compose" id="compose" hidden>
+  <div class="chead" data-act="cmin"><span id="c-title">Mensaje nuevo</span>
+    <button class="iconbtn" data-act="cmin" aria-label="Minimizar"><svg class="i"><path d="M6 12h12"/></svg></button>
+    <button class="iconbtn" data-act="cclose" aria-label="Cerrar y guardar borrador"><svg class="i"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="cbody">
+    <div class="field" data-help="de"><label>De</label><span class="from">Alex Silva &lt;alex.silva@aula.ejemplo&gt;</span></div>
+    <div class="field" data-help="para"><label for="c-to">Para</label><input id="c-to" list="contacts" autocomplete="off" placeholder="nombre@dominio.ejemplo">
+      <button class="tog" data-act="showcc" id="ccTog">CC</button><button class="tog" data-act="showbcc" id="bccTog">CCO</button>
+      <div class="hint">Escribí la dirección completa: nombre, @ y dominio. Para varias personas, separalas con coma.</div></div>
+    <div class="field" data-help="cc" id="ccRow" hidden><label for="c-cc">CC</label><input id="c-cc" list="contacts" autocomplete="off">
+      <div class="hint">Copia: estas personas reciben el correo para enterarse. Todos ven quién está en CC.</div></div>
+    <div class="field" data-help="cco" id="bccRow" hidden><label for="c-bcc">CCO</label><input id="c-bcc" list="contacts" autocomplete="off">
+      <div class="hint">Copia oculta: reciben el correo, pero nadie más ve que fueron incluidas.</div></div>
+    <div class="field" data-help="asunto"><label for="c-subject">Asunto</label><input id="c-subject" autocomplete="off">
+      <div class="hint">Un título corto que diga de qué trata. Ej.: «Consulta sobre la tarea del viernes».</div></div>
+    <div class="bodywrap" data-help="cuerpo">
+      <textarea id="c-body" aria-label="Cuerpo del mensaje" placeholder="Escribí tu mensaje…"></textarea>
+      <div class="hint">Un buen correo tiene saludo, mensaje claro y despedida con tu nombre.</div>
+    </div>
+    <div class="c-atts" id="c-atts"></div>
+    <div id="c-msg"></div>
+    <div class="cfoot">
+      <span data-help="enviar"><button class="send" data-act="send"><svg class="i"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>Enviar</button></span>
+      <span data-help="adjuntar"><button class="iconbtn" data-act="attmenu" aria-label="Adjuntar archivo" title="Adjuntar archivo"><svg class="i"><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7-7L13.5 4a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button></span>
+      <div class="spacer"></div>
+      <button class="iconbtn" data-act="discard" aria-label="Descartar borrador" title="Descartar borrador"><svg class="i"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+      <div class="menu" id="attMenu" hidden>
+        <small>Archivos de ejemplo</small>
+        <button data-act="att" data-n="afiche_feria.pdf" data-s="240 KB"><span class="ext" style="background:#c23b2e">pdf</span>afiche_feria.pdf</button>
+        <button data-act="att" data-n="foto_maqueta.jpg" data-s="1,2 MB"><span class="ext" style="background:#7a4fc4">jpg</span>foto_maqueta.jpg</button>
+        <button data-act="att" data-n="datos_encuesta.xlsx" data-s="38 KB"><span class="ext" style="background:#1d7a3d">xls</span>datos_encuesta.xlsx</button>
+        <label for="fileIn"><svg class="i"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Elegir de mi equipo…</label>
+        <small>El archivo no sale de tu equipo: el simulador solo usa su nombre y tamaño.</small>
+      </div>
+    </div>
+  </div>
+</div>
+<input type="file" id="fileIn" hidden>
+<datalist id="contacts"></datalist>
+<div class="toast" id="toast" hidden></div>
+<div class="helpcard" id="help" hidden role="status"></div>
+<div class="scrim" id="scrim" hidden data-act="scrim"></div>
+<aside class="drawer" id="drawer" hidden aria-label="Retos"></aside>
+<div class="story" id="story" role="dialog" aria-modal="true" aria-label="Historia de Alex">
+  <div class="scard">
+    <div class="shead"><div class="logo"><div class="mark"><svg class="i"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div><span>Correo Aula</span></div><span class="ep" id="sep"></span></div>
+    <div class="stage" id="sstage"></div>
+    <div class="dlg" id="sdlg" aria-live="polite"></div>
+    <div class="sfoot"><div class="dots" id="sdots"></div>
+      <button class="ibtn sec" data-act="sskip">Saltar historia</button>
+      <button class="ibtn pri" data-act="snext" id="snext">Siguiente</button></div>
+  </div>
+</div>
+<div class="intro" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="icard"><div class="istage" id="istage"></div>
+    <div class="ifoot"><div class="dots" id="dots"></div>
+      <button class="ibtn sec" data-act="iprev" id="iprev">Atrás</button>
+      <button class="ibtn pri" data-act="inext" id="inext">Siguiente</button></div></div>
+</div>
+
+<script>
+const ME={name:'Alex Silva',email:'alex.silva@aula.ejemplo',color:'#7a4fc4'};
+const CONTACTS=[
+  {name:'Prof. Martín Rodríguez',email:'martin.rodriguez@liceo.ejemplo',color:'#0a7680'},
+  {name:'Lucía Fernández',email:'lucia.fernandez@aula.ejemplo',color:'#c2582b'},
+  {name:'Biblioteca del liceo',email:'biblioteca@liceo.ejemplo',color:'#5a6a1e'},
+  {name:'Club de Ciencia',email:'club.ciencia@aula.ejemplo',color:'#2b5fb3'},
+  {name:'Abuela Rosa',email:'rosa.silva@correo.ejemplo',color:'#b33a6e'}
+];
+const SUS={name:'Premios Express',email:'ganaste-ya@prem1os-express.ejemplo',color:'#8a8a8a'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=m=>new Date(Date.now()-m*60000);
+let uid=1;
+const C=i=>CONTACTS[i];
+const addr=c=>({name:c.name,email:c.email,color:c.color});
+
+let msgs=[
+ {folder:'inbox',from:addr(C(0)),to:[addr(ME)],cc:[],subject:'Tarea de Ciencias para el viernes',date:ago(25),read:false,starred:false,
+  attachments:[{name:'consigna_ciencias.pdf',size:'180 KB'}],
+  body:'Hola, Alex:\n\nTe envío adjunta la consigna del trabajo sobre el ciclo del agua. La entrega es el viernes antes de las 18 h.\n\nSi tenés dudas, respondé este correo y te ayudo.\n\nSaludos,\nProf. Martín Rodríguez'},
+ {folder:'inbox',from:addr(C(1)),to:[addr(ME)],cc:[addr(C(3))],subject:'Fotos para el proyecto de la feria',date:ago(140),read:false,starred:false,
+  attachments:[{name:'maqueta_1.jpg',size:'2,1 MB'},{name:'maqueta_2.jpg',size:'1,8 MB'}],
+  body:'¡Hola, Alex!\n\nTe paso las fotos de la maqueta que sacamos ayer. Puse en copia al Club de Ciencia para que también las tengan.\n\n¿Me decís cuál te gusta más para el afiche?\n\nLucía'},
+ {folder:'inbox',from:addr(SUS),to:[addr(ME)],cc:[],subject:'¡¡FELICIDADES!! Ganaste una tablet',date:ago(320),read:false,starred:false,suspicious:true,attachments:[],
+  body:'ESTIMADO USUARIO:\n\nFuiste seleccionado para recibir una TABLET GRATIS.\n\nPara reclamar tu premio tenés solo 2 HORAS. Respondé este correo con tu usuario y contraseña del correo y tu dirección.\n\nSi no respondés, perderás el premio.\n\nEquipo Premios Express'},
+ {folder:'inbox',from:addr(C(2)),to:[addr(ME)],cc:[],subject:'Recordatorio: devolución de libro',date:ago(60*26),read:true,starred:false,attachments:[],
+  body:'Hola:\n\nTe recordamos que el libro «Viaje al centro de la Tierra» vence el lunes. Podés renovarlo una vez respondiendo este correo.\n\nBiblioteca del liceo\nLunes a viernes de 8 a 16 h'},
+ {folder:'inbox',from:addr(C(3)),to:[addr(ME),addr(C(1))],cc:[],subject:'Reunión del jueves: cambio de salón',date:ago(60*50),read:true,starred:true,attachments:[],
+  body:'Hola a todos:\n\nEste jueves la reunión del club es en el salón 12 (no en el laboratorio). Traigan sus ideas para la feria.\n\n¡Nos vemos!\nClub de Ciencia'},
+ {folder:'inbox',from:addr(C(4)),to:[addr(ME)],cc:[],subject:'Fotos del cumple',date:ago(60*24*4),read:true,starred:false,attachments:[{name:'cumple_abuela.jpg',size:'3,4 MB'}],
+  body:'Querido Alex:\n\nTe mando la foto del cumpleaños. ¡Qué lindo que viniste!\n\nUn beso grande,\nAbuela Rosa'},
+ {folder:'sent',from:addr(ME),to:[addr(C(1))],cc:[],subject:'Ideas para el afiche',date:ago(60*28),read:true,starred:false,attachments:[],
+  body:'Hola, Lucía:\n\nSe me ocurrió que el afiche podría tener un dibujo grande del ciclo del agua en el centro. ¿Qué te parece?\n\nAlex'}
+].map(m=>({id:uid++,bcc:[],...m}));
+
+const state={folder:'inbox',openId:null,query:'',details:false};
+const RETOS=[
+ ['leer','Leer un correo','Abrí un mensaje de Recibidos.'],
+ ['destacar','Destacar un correo','Marcá un mensaje importante con la estrella.'],
+ ['enviar','Enviar un correo nuevo','Usá Redactar, completá Para, Asunto y mensaje.'],
+ ['cc','Enviar con copia (CC)','Agregá a alguien en CC para que esté al tanto.'],
+ ['adjuntar','Adjuntar un archivo','Enviá un correo con un archivo adjunto.'],
+ ['responder','Responder un correo','Contestá un mensaje que recibiste.'],
+ ['reenviar','Reenviar un correo','Pasale un mensaje recibido a otra persona.'],
+ ['borrador','Guardar un borrador','Cerrá un correo sin enviarlo: queda en Borradores.'],
+ ['buscar','Buscar un correo','Escribí una palabra en la barra de búsqueda.'],
+ ['spam','Detectar un correo falso','Encontrá el correo sospechoso y marcalo como spam.']
+];
+const doneSet=new Set();
+function done(k){ if(doneSet.has(k))return; doneSet.add(k); updRetos(); const b=$('#retosBtn'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
+
+const HELP={
+ redactar:['Redactar','Abre una ventana para escribir un correo nuevo desde cero.'],
+ inbox:['Recibidos','Acá llegan los correos que te mandan. Los que todavía no leíste aparecen en negrita.'],
+ starred:['Destacados','Junta los correos que marcaste con estrella para encontrarlos rápido.'],
+ sent:['Enviados','Guarda una copia de cada correo que mandaste.'],
+ drafts:['Borradores','Correos que empezaste a escribir y cerraste sin enviar. Podés retomarlos cuando quieras.'],
+ spam:['Spam','Correo no deseado o fraudulento. Mandá acá los mensajes sospechosos.'],
+ trash:['Papelera','Correos eliminados. Desde acá todavía podés restaurarlos.'],
+ contactos:['Contactos','Personas con las que te escribís. Tocá una para escribirle un correo.'],
+ buscar:['Buscar','Encuentra correos por palabra: nombre de quien lo mandó, asunto o texto del mensaje.'],
+ cuenta:['Tu cuenta','Tu dirección es alex.silva@aula.ejemplo. Tiene tres partes: el usuario (alex.silva), la @ (se lee «arroba») y el dominio (aula.ejemplo).'],
+ lista:['Lista de correos','Cada fila es un correo: quién lo manda, el asunto, el comienzo del mensaje y la fecha. Tocá una fila para leerlo.'],
+ estrella:['Estrella','Marca un correo como importante. Aparece también en Destacados.'],
+ remitente:['Remitente','Quién te escribió y desde qué dirección. Mirá siempre la dirección completa: el nombre se puede inventar, la dirección delata a los impostores.'],
+ responder:['Responder','Escribe una respuesta solo a quien te mandó el correo. El asunto empieza con «Re:».'],
+ todos:['Responder a todos','La respuesta va a quien te escribió y a todas las personas que estaban en Para y CC. Usalo solo si todos tienen que leerla.'],
+ reenviar:['Reenviar','Manda una copia de este correo a otra persona. El asunto empieza con «Fwd:».'],
+ marcarspam:['Marcar como spam','Mueve el correo a Spam. Usalo con mensajes falsos, publicidad no pedida o pedidos de contraseña.'],
+ eliminar:['Eliminar','Mueve el correo a la Papelera.'],
+ adjuntos:['Archivos adjuntos','Archivos que vienen con el correo: documentos, fotos, planillas. No abras adjuntos de remitentes desconocidos.'],
+ de:['De','Tu dirección. Es quien aparece como remitente.'],
+ para:['Para','La dirección de la persona destinataria. Si está mal escrita, el correo no llega.'],
+ cc:['CC (con copia)','Para personas que tienen que estar al tanto, aunque el mensaje no sea para ellas.'],
+ cco:['CCO (copia oculta)','Reciben el correo sin que el resto lo sepa. Sirve para escribir a mucha gente sin mostrar las direcciones de todos.'],
+ asunto:['Asunto','El título del correo. Es lo primero que ve quien lo recibe en su lista.'],
+ cuerpo:['Mensaje','El texto del correo. Saludá, decí lo importante con claridad y despedite con tu nombre.'],
+ adjuntar:['Adjuntar','Agrega un archivo al correo (el clip). Fijate el tamaño: los archivos muy grandes a veces no se pueden enviar.'],
+ enviar:['Enviar','Manda el correo. Durante unos segundos vas a poder deshacer el envío.']
+};
+
+const I={
+ inbox:'<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>',
+ star:'<path d="M12 3l2.8 5.8 6.2.8-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.8z"/>',
+ sent:'<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>',
+ drafts:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+ spam:'<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 8v5M12 16h.01"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+ pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+ back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+ reply:'<path d="M9 7l-5 5 5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/>',
+ replyall:'<path d="M12 7l-5 5 5 5"/><path d="M7 7l-5 5 5 5"/><path d="M7 12h7a6 6 0 0 1 6 6"/>',
+ forward:'<path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0-6 6"/>',
+ clip:'<path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7-7L13.5 4a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/>',
+ restore:'<path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7"/><path d="M4 4v4.7h4.7"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ down:'<path d="M7 10l5 5 5-5"/>',
+ check:'<path d="M5 12l5 5L20 7"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'
+};
+const ic=(n,extra='')=>`<svg class="i" ${extra}>${I[n]}</svg>`;
+const hb=k=>`<button class="hb" data-hk="${k}" aria-label="Ayuda: ${esc(HELP[k][0])}">?</button>`;
+const initials=n=>n.replace(/^Prof\.\s*/,'').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const av=(p,cls='')=>`<div class="avatar ${cls}" style="background:${p.color||colorFor(p.email)}">${esc(initials(p.name))}</div>`;
+function colorFor(e){let h=0;for(const c of e)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 45% 42%)`}
+const extColor=n=>({pdf:'#c23b2e',jpg:'#7a4fc4',png:'#7a4fc4',jpeg:'#7a4fc4',xlsx:'#1d7a3d',xls:'#1d7a3d',csv:'#1d7a3d',docx:'#2b5fb3',doc:'#2b5fb3'}[ext(n)]||'#56636f');
+const ext=n=>(n.split('.').pop()||'').toLowerCase().slice(0,4);
+function fmtDate(d,long){
+  const t=new Date(); const same=d.toDateString()===t.toDateString();
+  const hm=d.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'});
+  if(long) return d.toLocaleDateString('es-UY',{weekday:'short',day:'numeric',month:'short'})+', '+hm;
+  return same?hm:d.toLocaleDateString('es-UY',{day:'numeric',month:'short'});
+}
+const findContact=e=>[...CONTACTS,ME,SUS].find(c=>c.email.toLowerCase()===e.toLowerCase());
+const person=e=>{const c=findContact(e); if(c) return addr(c); const local=e.split('@')[0]||e; return {name:local.replace(/[._]/g,' ').replace(/\b\w/g,x=>x.toUpperCase()),email:e,color:colorFor(e)}};
+const names=list=>list.map(p=>p.email===ME.email?'yo':p.name.split(' ')[0]==='Prof.'?p.name.split(' ').slice(0,2).join(' '):p.name.split(' ')[0]).join(', ');
+
+$('#contacts').innerHTML=CONTACTS.map(c=>`<option value="${c.email}">${esc(c.name)}</option>`).join('');
+
+/* ---------- Render ---------- */
+const FOLDERS=[['inbox','Recibidos'],['starred','Destacados'],['sent','Enviados'],['drafts','Borradores'],['spam','Spam'],['trash','Papelera']];
+function renderSide(){
+  const unread=msgs.filter(m=>m.folder==='inbox'&&!m.read).length;
+  const cnt={inbox:unread||'',drafts:msgs.filter(m=>m.folder==='drafts').length||'',spam:msgs.filter(m=>m.folder==='spam'&&!m.read).length||''};
+  const ico={inbox:'inbox',starred:'star',sent:'sent',drafts:'drafts',spam:'spam',trash:'trash'};
+  $('#side').innerHTML=`<button class="compose-btn" data-act="compose" data-help="redactar">${ic('pencil')}Redactar</button>`+
+   FOLDERS.map(([k,l])=>`<button class="folder ${state.folder===k&&!state.query?'on':''}" data-act="folder" data-f="${k}" data-help="${k}">${ic(ico[k])}<span>${l}</span><span class="n">${cnt[k]||''}</span></button>`).join('')+
+   `<div class="label" data-help="contactos">Contactos</div>`+
+   CONTACTS.map(c=>`<button class="contact" data-act="writeto" data-e="${c.email}">${av(c)}<span>${esc(c.name)}</span></button>`).join('');
+}
+function list(){
+  let r;
+  if(state.query){const q=state.query.toLowerCase();
+    r=msgs.filter(m=>m.folder!=='trash'&&m.folder!=='drafts'&&[m.subject,m.body,m.from.name,m.from.email,...m.to.map(p=>p.name+' '+p.email)].join(' ').toLowerCase().includes(q));}
+  else if(state.folder==='starred') r=msgs.filter(m=>m.starred&&!['trash','spam'].includes(m.folder));
+  else r=msgs.filter(m=>m.folder===state.folder);
+  return r.sort((a,b)=>b.date-a.date);
+}
+function renderMain(){
+  const m=state.openId&&msgs.find(x=>x.id===state.openId);
+  if(m) return renderRead(m);
+  const items=list();
+  const title=state.query?`Resultados para «${esc(state.query)}»`:FOLDERS.find(f=>f[0]===state.folder)[1];
+  let notes='';
+  if(!state.query&&state.folder==='spam') notes='<div class="note">Los correos en Spam pueden ser falsos o peligrosos. No respondas, no abras sus enlaces y nunca compartas tu contraseña.</div>';
+  if(!state.query&&state.folder==='trash'&&items.length) notes='<div class="note">Abrí un correo de la Papelera para restaurarlo o eliminarlo para siempre.</div>';
+  if(!state.query&&state.folder==='drafts'&&items.length) notes='<div class="note">Tocá un borrador para seguir escribiéndolo.</div>';
+  const emptyTxt={inbox:['No hay correos','Cuando alguien te escriba, aparece acá.'],starred:['Nada destacado','Tocá la estrella de un correo para guardarlo acá.'],sent:['Todavía no enviaste correos','Probá con el botón Redactar.'],drafts:['No hay borradores','Si cerrás un correo sin enviarlo, se guarda acá.'],spam:['Spam vacío','¡Bien! No hay correos sospechosos acá.'],trash:['La papelera está vacía','Los correos que elimines van a aparecer acá.']};
+  const e=state.query?['Sin resultados','Probá con otra palabra: un nombre, una parte del asunto o del mensaje.']:emptyTxt[state.folder];
+  $('#main').innerHTML=`<div class="toolbar"><h1>${title}</h1>${state.query?`<button class="linkbtn" data-act="clearq">Limpiar búsqueda</button>`:''}<span class="meta">${items.length?`1–${items.length} de ${items.length}`:''}</span></div>
+  <div class="scroll"><div data-help="lista" style="height:0"></div>${notes}${items.length?items.map(row).join(''):`<div class="empty"><strong>${e[0]}</strong>${e[1]}</div>`}</div>`;
+}
+function row(m){
+  const isOut=m.folder==='sent'||m.folder==='drafts';
+  const who=m.folder==='drafts'?`<span class="draftlabel">Borrador</span>${m.to.length?' · '+esc(names(m.to)):''}`:isOut?'Para: '+esc(names(m.to)||'(sin destinatario)'):esc(m.from.name);
+  const sn=m.body.replace(/\s+/g,' ').slice(0,120);
+  return `<div class="row ${m.read?'read':'unread'}" data-act="open" data-id="${m.id}" tabindex="0" role="button">
+   <button class="starbtn ${m.starred?'on':''}" data-act="star" data-id="${m.id}" aria-label="Destacar">${ic('star')}</button>
+   <div class="who">${who}</div>
+   <div class="subj">${m.suspicious&&m.folder==='inbox'?'':''}<span class="s">${esc(m.subject||'(sin asunto)')}</span> <span class="snip">— ${esc(sn)}</span></div>
+   <div class="clip">${m.attachments.length?ic('clip'):''}</div>
+   <div class="when">${fmtDate(m.date)}</div></div>`;
+}
+function renderRead(m){
+  const inTrash=m.folder==='trash', inSpam=m.folder==='spam';
+  const folderName=FOLDERS.find(f=>f[0]===m.folder)?.[1]||'';
+  const toMe=m.to.some(p=>p.email===ME.email);
+  const toLine=m.folder==='sent'?'para '+esc(names(m.to)):toMe&&m.to.length===1&&!m.cc.length?'para mí':'para '+esc(names([...m.to,...m.cc]));
+  $('#main').innerHTML=`<div class="toolbar">
+   <button class="iconbtn" data-act="back" aria-label="Volver a la lista" title="Volver">${ic('back')}</button>
+   ${inTrash?`<button class="iconbtn" data-act="restore" title="Restaurar" aria-label="Restaurar">${ic('restore')}</button>
+              <button class="btn-o" style="height:34px;margin-left:6px;color:var(--danger)" data-act="purge">Eliminar para siempre</button>`:
+   `${m.folder==='inbox'?`<span data-help="marcarspam"><button class="iconbtn" data-act="markspam" title="Marcar como spam" aria-label="Marcar como spam">${ic('spam')}</button></span>`:''}
+    ${inSpam?`<button class="btn-o" style="height:34px" data-act="notspam">No es spam</button>`:''}
+    <span data-help="eliminar"><button class="iconbtn" data-act="del" title="Eliminar" aria-label="Eliminar">${ic('trash')}</button></span>`}
+   <span class="meta">${folderName}</span></div>
+  <div class="scroll"><article class="read-view">
+   ${m.suspicious&&!inTrash?`<div class="alert"><strong>Cuidado: este correo tiene señales de fraude.</strong>
+     <ul><li>No conocés al remitente y la dirección es rara: «prem1os» usa un número 1 en lugar de la letra i.</li>
+     <li>Mete prisa («solo 2 HORAS») y amenaza con que vas a perder algo.</li>
+     <li>Te pide tu contraseña. Ninguna empresa ni escuela seria te la pide por correo.</li>
+     <li>Promete un premio por un concurso en el que no participaste.</li></ul>
+     ${inSpam?'Ya está en Spam. Bien hecho.':'No respondas. Usá el botón de Spam de arriba para marcarlo.'}</div>`:''}
+   <h2>${esc(m.subject||'(sin asunto)')} <span class="tag">${folderName}</span>
+     <span data-help="estrella"><button class="starbtn ${m.starred?'on':''}" data-act="star" data-id="${m.id}" aria-label="Destacar">${ic('star')}</button></span></h2>
+   <div class="sender" data-help="remitente">${av(m.from)}
+     <div><div class="nm">${esc(m.from.name)} <span class="em">&lt;${esc(m.from.email)}&gt;</span></div>
+       <div class="tome">${toLine} <button class="iconbtn" style="width:24px;height:24px" data-act="details" aria-label="Ver detalles">${ic('down','style="width:16px;height:16px"')}</button></div>
+       ${state.details?`<dl class="details"><dt>De:</dt><dd>${esc(m.from.name)} &lt;${esc(m.from.email)}&gt;</dd>
+         <dt>Para:</dt><dd>${m.to.map(p=>esc(p.name)+' &lt;'+esc(p.email)+'&gt;').join(', ')}</dd>
+         ${m.cc.length?`<dt>CC:</dt><dd>${m.cc.map(p=>esc(p.name)+' &lt;'+esc(p.email)+'&gt;').join(', ')}</dd>`:''}
+         ${m.bcc.length&&m.folder==='sent'?`<dt>CCO:</dt><dd>${m.bcc.map(p=>esc(p.email)).join(', ')} <span class="em">(solo vos lo ves)</span></dd>`:''}
+         <dt>Fecha:</dt><dd>${fmtDate(m.date,true)}</dd><dt>Asunto:</dt><dd>${esc(m.subject||'(sin asunto)')}</dd></dl>`:''}
+     </div><div class="date">${fmtDate(m.date,true)}</div></div>
+   <div class="body">${esc(m.body)}</div>
+   ${m.attachments.length?`<div class="atts" data-help="adjuntos">${m.attachments.map(a=>attChip(a)).join('')}</div>`:''}
+   ${inTrash||m.suspicious?'':`<div class="actions">
+     <span data-help="responder"><button class="btn-o" data-act="reply" data-id="${m.id}">${ic('reply')}Responder</button></span>
+     ${(m.to.length+m.cc.length)>1?`<span data-help="todos"><button class="btn-o" data-act="replyall" data-id="${m.id}">${ic('replyall')}Responder a todos</button></span>`:''}
+     <span data-help="reenviar"><button class="btn-o" data-act="forward" data-id="${m.id}">${ic('forward')}Reenviar</button></span></div>`}
+  </article></div>`;
+}
+const attChip=(a,rm)=>`<div class="att"><span class="ext" style="background:${extColor(a.name)}">${esc(ext(a.name))}</span><div style="min-width:0"><div class="fn">${esc(a.name)}</div><div class="sz">${esc(a.size)}</div></div>${rm!=null?`<button class="x" data-act="rmatt" data-i="${rm}" aria-label="Quitar adjunto">${ic('close','style="width:16px;height:16px"')}</button>`:''}</div>`;
+
+function badges(){ document.querySelectorAll('[data-help]').forEach(el=>{ if(!el.querySelector(':scope > .hb')) el.insertAdjacentHTML('beforeend',hb(el.dataset.help)); }); }
+function render(){ renderSide(); renderMain(); badges(); }
+
+/* ---------- Redactar ---------- */
+let comp=null; // {mode, refId, draftId, attachments}
+function openCompose(p={}){
+  comp={mode:p.mode||'new',refId:p.refId||null,draftId:p.draftId||null,attachments:[...(p.attachments||[])]};
+  $('#c-to').value=p.to||''; $('#c-cc').value=p.cc||''; $('#c-bcc').value=p.bcc||'';
+  $('#c-subject').value=p.subject||''; $('#c-body').value=p.body||'';
+  $('#ccRow').hidden=!p.cc; $('#bccRow').hidden=!p.bcc;
+  $('#c-title').textContent={new:'Mensaje nuevo',reply:'Responder',replyall:'Responder a todos',forward:'Reenviar'}[comp.mode];
+  $('#c-msg').innerHTML=''; $('#attMenu').hidden=true;
+  const c=$('#compose'); c.hidden=false; c.classList.remove('min');
+  renderAtts(); closeSide();
+  setTimeout(()=>{ (p.to?(p.mode==='reply'||p.mode==='replyall'?$('#c-body'):$('#c-subject').value?$('#c-body'):$('#c-subject')):$('#c-to')).focus(); if(p.mode&&p.mode!=='new'&&p.mode!=='forward'){$('#c-body').setSelectionRange(0,0);$('#c-body').scrollTop=0;} },30);
+}
+function renderAtts(){ $('#c-atts').innerHTML=comp.attachments.map((a,i)=>attChip(a,i)).join(''); }
+function compData(){ return {to:$('#c-to').value.trim(),cc:$('#c-cc').value.trim(),bcc:$('#c-bcc').value.trim(),subject:$('#c-subject').value.trim(),body:$('#c-body').value}; }
+function closeCompose(save){
+  const d=compData(); const has=d.to||d.cc||d.bcc||d.subject||d.body.trim()||comp.attachments.length;
+  if(save&&has){
+    const toL=parseAddrs(d.to).list;
+    const draft={folder:'drafts',from:addr(ME),to:toL,cc:[],bcc:[],subject:d.subject,body:d.body,date:new Date(),read:true,starred:false,attachments:comp.attachments,raw:{...d,mode:comp.mode,refId:comp.refId}};
+    if(comp.draftId){Object.assign(msgs.find(m=>m.id===comp.draftId),draft);} else msgs.push({id:uid++,...draft});
+    toast('Borrador guardado en Borradores.'); done('borrador');
+  } else if(!save&&comp.draftId){ msgs=msgs.filter(m=>m.id!==comp.draftId); toast('Borrador descartado.'); }
+  else if(!save&&has) toast('Borrador descartado.');
+  $('#compose').hidden=true; comp=null; render();
+}
+function parseAddrs(str){
+  const list=[],errors=[];
+  str.split(/[,;]/).map(s=>s.trim()).filter(Boolean).forEach(raw=>{
+    let e=raw; const mm=raw.match(/<([^>]+)>/); if(mm) e=mm[1].trim();
+    const at=(e.match(/@/g)||[]).length;
+    let why='';
+    if(/\s/.test(e)) why='tiene espacios. Las direcciones van todas juntas, sin espacios.';
+    else if(at===0) why='le falta la @ (arroba) entre el usuario y el dominio.';
+    else if(at>1) why='tiene más de una @. Solo puede haber una.';
+    else { const [u,d]=e.split('@'); if(!u) why='le falta el usuario antes de la @.'; else if(!d) why='le falta el dominio después de la @ (por ejemplo aula.ejemplo).'; else if(!/^[^.]+(\.[^.]+)+$/.test(d)) why='el dominio está incompleto: tiene que tener un punto, como en aula.ejemplo.'; }
+    if(why) errors.push(`«${esc(raw)}» ${why}`); else list.push(person(e));
+  });
+  return {list,errors};
+}
+function showErr(html){ $('#c-msg').innerHTML=`<div class="cerr"><strong>No se pudo enviar.</strong> ${html}</div>`; }
+let pending=null;
+function trySend(force){
+  const d=compData();
+  const to=parseAddrs(d.to),cc=parseAddrs(d.cc),bcc=parseAddrs(d.bcc);
+  const errs=[...to.errors,...cc.errors.map(x=>'En CC: '+x),...bcc.errors.map(x=>'En CCO: '+x)];
+  if(!d.to){ showErr('Agregá al menos una dirección en <b>Para</b>.'); $('#c-to').focus(); return; }
+  if(errs.length){ showErr(errs.join('<br>')); return; }
+  if(!d.subject&&!force){ $('#c-msg').innerHTML=`<div class="cconfirm"><span>El correo no tiene asunto. Quien lo reciba no va a saber de qué trata antes de abrirlo.</span><button data-act="addsubj">Agregar asunto</button><button data-act="sendanyway">Enviar igual</button></div>`; return; }
+  if(!d.body.trim()&&!comp.attachments.length&&!force){ $('#c-msg').innerHTML=`<div class="cconfirm"><span>El mensaje está vacío.</span><button data-act="addbody">Escribir mensaje</button><button data-act="sendanyway">Enviar igual</button></div>`; return; }
+  const msg={id:uid++,folder:'sent',from:addr(ME),to:to.list,cc:cc.list,bcc:bcc.list,subject:d.subject,body:d.body,date:new Date(),read:true,starred:false,attachments:comp.attachments};
+  const snap={...d,mode:comp.mode,refId:comp.refId,attachments:comp.attachments};
+  if(comp.draftId) msgs=msgs.filter(m=>m.id!==comp.draftId);
+  const mode=comp.mode;
+  $('#compose').hidden=true; comp=null; render();
+  if(pending) commit();
+  pending={msg,snap,mode,timer:setTimeout(commit,5000)};
+  toast('Mensaje enviado.',[{label:'Deshacer',act:'undo'}],5200);
+}
+function commit(){
+  if(!pending) return; const {msg,mode,timer}=pending; clearTimeout(timer); pending=null;
+  msgs.push(msg); done('enviar'); if(msg.cc.length) done('cc'); if(msg.attachments.length) done('adjuntar');
+  if(mode==='reply'||mode==='replyall') done('responder'); if(mode==='forward') done('reenviar');
+  render(); scheduleReply(msg);
+}
+function undo(){
+  if(!pending) return; clearTimeout(pending.timer); const s=pending.snap; pending=null;
+  openCompose(s); toast('Envío cancelado. El mensaje volvió a la ventana de redacción.');
+}
+const REPLIES={
+ 'martin.rodriguez@liceo.ejemplo':(s,m)=>m.attachments.length?`Hola, Alex:\n\n¡Recibí la foto de la maqueta! Quedó excelente y llegó a tiempo. Nos vemos mañana en la feria.\n\nSaludos,\nProf. Martín Rodríguez`:`Hola, Alex:\n\nRecibí tu correo «${s}». ¡Gracias por escribir! ¿Me mandás la foto de la maqueta como archivo adjunto?\n\nSaludos,\nProf. Martín Rodríguez`,
+ 'lucia.fernandez@aula.ejemplo':s=>`¡Hola! Me llegó tu correo «${s}». Buenísimo, mañana en el recreo lo terminamos.\n\nLucía`,
+ 'biblioteca@liceo.ejemplo':s=>`[Respuesta automática]\n\nRecibimos tu mensaje «${s}». Te respondemos en horario de biblioteca: lunes a viernes de 8 a 16 h.\n\nBiblioteca del liceo`,
+ 'club.ciencia@aula.ejemplo':s=>`Hola, Alex:\n\nGracias por tu mensaje «${s}». Lo compartimos con el resto del club el jueves.\n\nClub de Ciencia`,
+ 'rosa.silva@correo.ejemplo':s=>`Querido Alex:\n\n¡Qué alegría recibir un correo tuyo! Ya lo leí con los lentes puestos.\n\nUn beso,\nAbuela Rosa`
+};
+function scheduleReply(sent){
+  const target=sent.to.find(p=>p.email!==ME.email&&p.email!==SUS.email); if(!target) return;
+  setTimeout(()=>{
+    const s=sent.subject||'(sin asunto)';
+    const body=(REPLIES[target.email]||(x=>`Hola:\n\nRecibí tu correo «${x}». ¡Gracias!\n\n${target.name}`))(s,sent)+
+      `\n\nEl ${fmtDate(sent.date,true)}, ${ME.name} <${ME.email}> escribió:\n`+sent.body.split('\n').filter(l=>l.trim()).slice(0,3).map(l=>'> '+l).join('\n');
+    const m={id:uid++,folder:'inbox',from:target,to:[addr(ME)],cc:[],bcc:[],subject:/^re:/i.test(s)?s:'Re: '+s,body,date:new Date(),read:false,starred:false,attachments:[]};
+    msgs.push(m); render();
+    toast(`Nuevo correo de ${target.name}.`,[{label:'Abrir',act:'openid',id:m.id}],6000);
+  },5500);
+}
+const quote=m=>`\n\n\nEl ${fmtDate(m.date,true)}, ${m.from.name} <${m.from.email}> escribió:\n`+m.body.split('\n').map(l=>'> '+l).join('\n');
+const strip=s=>s.replace(/^(re|fwd|rv):\s*/i,'');
+
+/* ---------- Toast & ayuda ---------- */
+let toastT;
+function toast(text,actions=[],ms=4000){
+  const t=$('#toast'); clearTimeout(toastT);
+  t.innerHTML=`<span>${esc(text)}</span>`+actions.map(a=>`<button data-act="${a.act}" ${a.id?`data-id="${a.id}"`:''}>${a.label}</button>`).join('')+`<button data-act="toastx" aria-label="Cerrar">${ic('close','style="width:16px;height:16px"')}</button>`;
+  t.hidden=false; toastT=setTimeout(()=>t.hidden=true,ms);
+}
+function showHelp(t,d){ const h=$('#help'); h.innerHTML=`<h3>${esc(t)}</h3><button class="iconbtn" data-act="helpx" aria-label="Cerrar ayuda">${ic('close','style="width:16px;height:16px"')}</button><p>${esc(d)}</p>`; h.hidden=false; }
+
+/* ---------- Retos ---------- */
+function updRetos(){
+  $('#retosCount').textContent=`${doneSet.size}/${RETOS.length}`;
+  const dr=$('#drawer'); const pct=Math.round(doneSet.size/RETOS.length*100);
+  dr.innerHTML=`<div class="dh"><h2>Retos</h2><button class="iconbtn" data-act="scrim" aria-label="Cerrar retos">${ic('close')}</button></div>
+   <p class="lead">Completá estas misiones usando el correo. Se marcan solas cuando las hacés.</p>
+   <div class="bar"><i style="width:${pct}%"></i></div><div class="prog">${doneSet.size} de ${RETOS.length} cumplidos${doneSet.size===RETOS.length?' · ¡Completaste todos!':''}</div>
+   <ul class="retos">${RETOS.map(([k,t,d])=>`<li class="${doneSet.has(k)?'done':''}"><span class="ck">${doneSet.has(k)?ic('check'):''}</span><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ul>
+   <button class="linkintro" data-act="story">Ver la historia otra vez</button>
+   <button class="linkintro" data-act="intro">Ver la introducción otra vez</button>
+   <button class="reset" data-act="resetretos">Reiniciar retos</button>`;
+}
+function openDrawer(){ $('#drawer').hidden=false; $('#scrim').hidden=false; }
+function closeSide(){ $('#side').classList.remove('open'); if($('#drawer').hidden) $('#scrim').hidden=true; }
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click',e=>{
+  const hbk=e.target.closest('.hb');
+  if(hbk){ e.stopPropagation(); e.preventDefault(); const h=HELP[hbk.dataset.hk]; showHelp(h[0],h[1]); return; }
+  const el=e.target.closest('[data-act]'); if(!el){ if(!e.target.closest('#attMenu')) $('#attMenu').hidden=true; return; }
+  const a=el.dataset.act, id=+el.dataset.id, m=id&&msgs.find(x=>x.id===id);
+  if(a!=='attmenu'&&!el.closest('#attMenu')) $('#attMenu').hidden=true;
+  switch(a){
+   case 'menu': $('#side').classList.add('open'); $('#scrim').hidden=false; break;
+   case 'scrim': $('#drawer').hidden=true; $('#side').classList.remove('open'); $('#scrim').hidden=true; break;
+   case 'guide': { const on=!document.body.classList.contains('guide'); document.body.classList.toggle('guide',on); el.setAttribute('aria-pressed',on); if(!on) $('#help').hidden=true; break; }
+   case 'retos': openDrawer(); break;
+   case 'intro': openIntro(); break;
+   case 'story': openStory(); break;
+   case 'resetretos': doneSet.clear(); updRetos(); break;
+   case 'folder': state.folder=el.dataset.f; state.openId=null; state.query=''; $('#q').value=''; closeSide(); render(); break;
+   case 'compose': openCompose(); break;
+   case 'writeto': openCompose({to:el.dataset.e}); break;
+   case 'open': {
+     const mm=msgs.find(x=>x.id===+el.dataset.id); if(!mm) break;
+     if(mm.folder==='drafts'){ openCompose({...mm.raw,attachments:mm.attachments,draftId:mm.id}); break; }
+     mm.read=true; state.openId=mm.id; state.details=false; if(mm.folder==='inbox') done('leer'); render(); $('#main .scroll').scrollTop=0; break; }
+   case 'star': e.stopPropagation(); if(m){ m.starred=!m.starred; if(m.starred) done('destacar'); render(); } break;
+   case 'back': state.openId=null; render(); break;
+   case 'details': state.details=!state.details; render(); break;
+   case 'markspam': { const mm=msgs.find(x=>x.id===state.openId); mm.folder='spam'; state.openId=null; if(mm.suspicious) done('spam'); render(); toast('Correo movido a Spam.'); break; }
+   case 'notspam': { const mm=msgs.find(x=>x.id===state.openId); mm.folder='inbox'; state.openId=null; render(); toast('Correo devuelto a Recibidos.'); break; }
+   case 'del': { const mm=msgs.find(x=>x.id===state.openId); mm.prev=mm.folder; mm.folder='trash'; state.openId=null; render(); toast('Correo movido a la Papelera.'); break; }
+   case 'restore': { const mm=msgs.find(x=>x.id===state.openId); mm.folder=mm.prev||'inbox'; state.openId=null; render(); toast('Correo restaurado.'); break; }
+   case 'purge': msgs=msgs.filter(x=>x.id!==state.openId); state.openId=null; render(); toast('Correo eliminado para siempre.'); break;
+   case 'reply': openCompose({mode:'reply',refId:m.id,to:m.folder==='sent'?m.to.map(p=>p.email).join(', '):m.from.email,subject:'Re: '+strip(m.subject),body:quote(m)}); break;
+   case 'replyall': {
+     const others=[m.from,...m.to,...m.cc].map(p=>p.email).filter((x,i,arr)=>x!==ME.email&&arr.indexOf(x)===i);
+     openCompose({mode:'replyall',refId:m.id,to:others.join(', '),subject:'Re: '+strip(m.subject),body:quote(m)}); break; }
+   case 'forward': openCompose({mode:'forward',refId:m.id,subject:'Fwd: '+strip(m.subject),attachments:m.attachments,
+     body:`\n\n---------- Mensaje reenviado ----------\nDe: ${m.from.name} <${m.from.email}>\nFecha: ${fmtDate(m.date,true)}\nAsunto: ${m.subject}\nPara: ${m.to.map(p=>p.email).join(', ')}\n\n${m.body}`}); break;
+   case 'cmin': $('#compose').classList.toggle('min'); break;
+   case 'cclose': e.stopPropagation(); closeCompose(true); break;
+   case 'discard': closeCompose(false); break;
+   case 'showcc': $('#ccRow').hidden=false; $('#c-cc').focus(); break;
+   case 'showbcc': $('#bccRow').hidden=false; $('#c-bcc').focus(); break;
+   case 'send': trySend(false); break;
+   case 'sendanyway': trySend(true); break;
+   case 'addsubj': $('#c-msg').innerHTML=''; $('#c-subject').focus(); break;
+   case 'addbody': $('#c-msg').innerHTML=''; $('#c-body').focus(); break;
+   case 'attmenu': $('#attMenu').hidden=!$('#attMenu').hidden; break;
+   case 'att': comp.attachments.push({name:el.dataset.n,size:el.dataset.s}); renderAtts(); $('#attMenu').hidden=true; break;
+   case 'rmatt': comp.attachments.splice(+el.dataset.i,1); renderAtts(); break;
+   case 'undo': undo(); $('#toast').hidden=true; break;
+   case 'openid': { const mm=msgs.find(x=>x.id===id); if(mm){ mm.read=true; state.folder='inbox'; state.query=''; $('#q').value=''; state.openId=id; done('leer'); render(); } $('#toast').hidden=true; break; }
+   case 'toastx': $('#toast').hidden=true; break;
+   case 'helpx': $('#help').hidden=true; break;
+   case 'clearq': state.query=''; $('#q').value=''; render(); break;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ $('#help').hidden=true; $('#attMenu').hidden=true; if(!$('#drawer').hidden||$('#side').classList.contains('open')){ $('#drawer').hidden=true; $('#side').classList.remove('open'); $('#scrim').hidden=true; } }
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('row')){ e.preventDefault(); e.target.click(); }
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&comp) trySend(false);
+});
+$('#fileIn').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f||!comp) return;
+  const kb=f.size/1024; const size=kb>1024?(kb/1024).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(kb))+' KB';
+  comp.attachments.push({name:f.name,size}); renderAtts(); $('#attMenu').hidden=true; e.target.value='';
+});
+let qT;
+$('#q').addEventListener('input',e=>{ clearTimeout(qT); qT=setTimeout(()=>{ state.query=e.target.value.trim(); state.openId=null; render(); if(state.query.length>=3&&list().length) done('buscar'); },180); });
+['c-to','c-cc','c-bcc','c-subject','c-body'].forEach(i=>$('#'+i).addEventListener('input',()=>{ if($('#c-msg').firstChild) $('#c-msg').innerHTML=''; }));
+
+/* ---------- Introducción ---------- */
+const svgI=(p,s='')=>`<svg class="i" viewBox="0 0 24 24" ${s}>${p}</svg>`;
+const STEPS=[
+ ()=>`<div class="istep">1 de 5 · ¿Qué es?</div><h2 id="introTitle">El correo electrónico es como una carta, pero viaja por internet</h2>
+  <div class="flow"><div class="node">${av(ME)}Vos escribís</div>
+   <div class="arrow">${svgI('<path d="M4 12h16M14 6l6 6-6 6"/>')}<svg class="i env" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
+   <div class="node"><div class="cloud">${svgI('<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/>')}</div>Viaja por internet</div>
+   <div class="arrow">${svgI('<path d="M4 12h16M14 6l6 6-6 6"/>')}</div>
+   <div class="node">${av(C(1))}Llega a su bandeja</div></div>
+  <p>Llega en segundos a cualquier parte del mundo. Y si la otra persona no está conectada, el correo la espera guardado hasta que lo abra.</p>
+  <div class="compare"><div><b>Chat o WhatsApp</b>Mensajes cortos, al momento, como una charla.</div><div><b>Correo electrónico</b>Mensajes más ordenados, con asunto y archivos. Se usa en la escuela y el trabajo.</div></div>`,
+ ()=>`<div class="istep">2 de 5 · La dirección</div><h2 id="introTitle">Cada persona tiene una dirección única</h2>
+  <p>Así como tu casa tiene una dirección para que llegue una carta, tu correo tiene la suya. Tiene tres partes:</p>
+  <div class="addr"><span class="a1"><code>alex.silva</code><small>usuario</small></span><span class="a2"><code>@</code><small>arroba</small></span><span class="a3"><code>aula.ejemplo</code><small>dominio</small></span></div>
+  <p class="soft">La @ se lee «arroba» y significa «en»: Alex Silva <em>en</em> aula.ejemplo. Una dirección no lleva espacios y tiene una sola @.</p>
+  <p><b>Desafío rápido:</b> ¿cuál de estas direcciones está bien escrita?</p>
+  <div class="quiz" id="quiz">
+   <button data-act="quiz" data-ok="0" data-why="Tiene un espacio">alex silva@aula.ejemplo<em></em></button>
+   <button data-act="quiz" data-ok="0" data-why="Le falta la @">alex.silva.aula.ejemplo<em></em></button>
+   <button data-act="quiz" data-ok="1" data-why="¡Correcta!">alex.silva@aula.ejemplo<em></em></button></div>`,
+ ()=>`<div class="istep">3 de 5 · Las partes</div><h2 id="introTitle">¿Qué tiene un correo?</h2>
+  <div class="parts">
+   <div><b>Para</b><span>La dirección de quien lo recibe. Si tiene un error, el correo no llega.</span></div>
+   <div><b>CC</b><span>«Con copia»: personas que tienen que enterarse, como tu docente cuando le escribís a un compañero por un trabajo.</span></div>
+   <div><b>Asunto</b><span>Un título corto. Es lo primero que se ve en la bandeja.</span></div>
+   <div><b>Mensaje</b><span>Saludo, lo que querés decir y despedida con tu nombre.</span></div>
+   <div><b>Adjunto</b><span>Un archivo que va con el correo: una foto, un trabajo, un dibujo. Se agrega con el clip.</span></div></div>`,
+ ()=>`<div class="istep">4 de 5 · Cuidados</div><h2 id="introTitle">Usá el correo de forma segura</h2>
+  <ul class="tips">
+   <li><span class="ti">${svgI('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}</span><span><b>Tu contraseña es solo tuya.</b> Nadie te la va a pedir por correo: ni la escuela ni ninguna empresa seria.</span></li>
+   <li><span class="ti">${svgI('<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>')}</span><span><b>Desconfiá de los premios y los apuros.</b> «¡Ganaste!» o «tenés 2 horas» son trucos para engañarte.</span></li>
+   <li><span class="ti">${svgI('<path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7-7L13.5 4a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/>')}</span><span><b>No abras adjuntos ni enlaces de desconocidos.</b> Pueden traer virus.</span></li>
+   <li><span class="ti">${svgI('<path d="M4 12l16-8-6 16-2.5-6.5z"/>')}</span><span><b>Pensá antes de enviar.</b> Un correo enviado no se puede borrar de la bandeja del otro, y se puede reenviar a mucha gente.</span></li>
+   <li><span class="ti">${svgI('<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6"/>')}</span><span><b>Si algo te parece raro, preguntá a un adulto de confianza.</b> Y escribí con el mismo respeto que usarías cara a cara.</span></li></ul>`,
+ ()=>`<div class="istep">5 de 5 · Tu misión</div><h2 id="introTitle">Ahora te toca a vos</h2>
+  <div class="mission">${av(ME)}<p>Ahora sos <b>Alex Silva</b> (<b>alex.silva@aula.ejemplo</b>). Lo más urgente: mandale al Prof. Martín (<b>martin.rodriguez@liceo.ejemplo</b>) un correo con <b>foto_maqueta.jpg</b> adjunta antes de las 18 h.</p></div>
+  <p>Completá los <b>10 retos</b>. Los ves en el botón <b>Retos</b>, arriba a la derecha, y se marcan solos cuando los cumplís:</p>
+  <div class="minilist">${RETOS.map(r=>`<span>${r[1]}</span>`).join('')}</div>
+  <p class="soft">Y no te olvides del correo de la tablet: ¿es un premio o una trampa? Si no sabés qué es algo, tocá los círculos «?». Nada de lo que hagas acá sale de esta página.</p>`
+];
+let istep=0;
+function renderIntro(){
+  $('#istage').innerHTML=STEPS[istep]();
+  $('#dots').innerHTML=STEPS.map((_,i)=>`<button class="${i===istep?'on':''}" data-act="idot" data-i="${i}" aria-label="Paso ${i+1}"></button>`).join('');
+  $('#iprev').style.visibility=istep?'visible':'hidden';
+  $('#inext').textContent=istep===STEPS.length-1?'¡Empezar!':'Siguiente';
+  $('#inext').focus({preventScroll:true});
+}
+function openIntro(){ istep=0; $('#intro').hidden=false; $('#drawer').hidden=true; $('#scrim').hidden=true; renderIntro(); }
+function closeIntro(){ $('#intro').hidden=true; if(document.body.classList.contains('guide')) showHelp('Modo guía activado','Tocá los círculos «?» para saber qué es cada parte del correo. Cuando ya lo conozcas, apagá la guía con el botón Guía de arriba.'); }
+$('#intro').addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return; e.stopPropagation();
+  const a=el.dataset.act;
+  if(a==='inext'){ if(istep<STEPS.length-1){istep++;renderIntro();} else closeIntro(); }
+  if(a==='iprev'&&istep>0){ istep--; renderIntro(); }
+  if(a==='idot'){ istep=+el.dataset.i; renderIntro(); }
+  if(a==='quiz'){ const ok=el.dataset.ok==='1'; el.classList.add(ok?'ok':'bad'); el.querySelector('em').textContent=el.dataset.why; }
+});
+document.addEventListener('keydown',e=>{
+  if($('#intro').hidden) return;
+  if(e.key==='ArrowRight'&&istep<STEPS.length-1){istep++;renderIntro();}
+  if(e.key==='ArrowLeft'&&istep>0){istep--;renderIntro();}
+});
+
+/* ---------- Historia ---------- */
+function kid(x,y,o={}){
+  const {skin='#e9b48a',hair='#3a2618',shirt='#7a4fc4',mood='happy',long=false,s=1,cls=''}=o;
+  const mouth={happy:'<path d="M-10 -107 q10 10 20 0" fill="none" stroke="#3b1f14" stroke-width="3" stroke-linecap="round"/>',
+    think:'<circle cx="5" cy="-105" r="4" fill="#3b1f14"/>',
+    worried:'<path d="M-10 -103 q5 -6 10 0 q5 6 10 0" fill="none" stroke="#3b1f14" stroke-width="3" stroke-linecap="round"/>'}[mood];
+  const brows=mood==='worried'?'<path d="M-17 -134 l9 3 M17 -134 l-9 3" stroke="#3b1f14" stroke-width="3" stroke-linecap="round"/>':'';
+  const hairP=long?`<path d="M-36 -118 a36 36 0 0 1 72 0 v40 h-12 v-38 q-24 -14 -48 0 v38 h-12z" fill="${hair}"/>`
+                  :`<path d="M-33 -120 a33 33 0 0 1 66 0 q-8 -14 -30 -12 q-24 -2 -36 12z" fill="${hair}"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${cls}"><g class="bob">
+    <path d="M-34 0 v-58 a34 34 0 0 1 68 0 v58z" fill="${shirt}"/>
+    ${long?hairP:''}<circle cx="0" cy="-120" r="32" fill="${skin}"/>${long?`<path d="M-33 -122 a33 33 0 0 1 66 0 q-14 -16 -33 -14 q-19 -2 -33 14z" fill="${hair}"/>`:hairP}
+    <circle cx="-11" cy="-121" r="4" fill="#1a1a1a"/><circle cx="11" cy="-121" r="4" fill="#1a1a1a"/>
+    <circle cx="-20" cy="-110" r="5" fill="#f08a7a" opacity=".45"/><circle cx="20" cy="-110" r="5" fill="#f08a7a" opacity=".45"/>
+    ${brows}${mouth}</g></g></g>`;
+}
+const LUCIA={skin:'#c98d62',hair:'#1d1410',shirt:'#c2582b',long:true};
+const room=floorY=>`<rect class="f-wall" width="640" height="${floorY}"/><rect class="f-floor" y="${floorY}" width="640" height="${360-floorY}"/>`;
+const cloud=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="0" cy="0" rx="28" ry="12" class="f-cloud"/><ellipse cx="14" cy="-8" rx="16" ry="11" class="f-cloud"/><ellipse cx="-10" cy="-6" rx="12" ry="9" class="f-cloud"/></g>`;
+const SCENES=[
+ {aria:'Alex en su cuarto mira la maqueta del ciclo del agua y el reloj que marca las 17:20',
+  svg:()=>`${room(282)}
+   <rect x="50" y="46" width="160" height="116" rx="8" class="f-white"/><rect x="58" y="54" width="144" height="100" rx="4" class="f-sky"/>
+   <circle cx="172" cy="84" r="15" class="f-sun"/><g class="drift">${cloud(92,112,.9)}</g><rect x="128" y="54" width="4" height="100" class="f-white"/>
+   <circle cx="560" cy="80" r="32" class="f-white s-ink" stroke-width="4"/>
+   <line x1="560" y1="80" x2="568" y2="94" class="s-ink" stroke-width="5" stroke-linecap="round"/>
+   <line x1="560" y1="80" x2="560" y2="55" class="s-ink spin" stroke-width="3" stroke-linecap="round" style="transform-origin:560px 80px"/>
+   <circle cx="560" cy="80" r="3.5" class="f-ink"/>
+   <text x="560" y="136" text-anchor="middle" font-size="17" class="f-ink">17:20</text>
+   <rect x="300" y="236" width="290" height="12" rx="3" class="f-wood"/><rect x="318" y="248" width="10" height="64" class="f-wood"/><rect x="562" y="248" width="10" height="64" class="f-wood"/>
+   <rect x="340" y="220" width="212" height="16" rx="3" class="f-grass"/>
+   <path d="M356 220 L408 146 L462 220Z" fill="#8c7b69"/><path d="M394 166 L408 146 L422 166 L415 162 L408 169 L401 162Z" fill="#ffffff"/>
+   <ellipse cx="505" cy="222" rx="38" ry="7" class="f-water"/>
+   <g><ellipse cx="490" cy="140" rx="30" ry="13" class="f-cloud s-ink" stroke-width="2" stroke-opacity=".18"/><ellipse cx="506" cy="131" rx="17" ry="12" class="f-cloud"/><ellipse cx="478" cy="133" rx="13" ry="9" class="f-cloud"/></g>
+   ${[470,484,498,512].map((x,i)=>`<line x1="${x}" y1="160" x2="${x}" y2="170" class="s-water drop" stroke-width="3" stroke-linecap="round" style="animation-delay:${i*.27}s"/>`).join('')}
+   ${kid(190,334,{mood:'think'})}
+   <circle cx="238" cy="176" r="5" class="f-white"/><circle cx="252" cy="160" r="8" class="f-white"/>
+   <g class="floaty"><circle cx="278" cy="128" r="22" class="f-white"/><text x="278" y="138" text-anchor="middle" font-size="28" class="f-accent">?</text></g>`,
+  lines:[['N','Mañana es la Feria de Ciencias. Alex y Lucía terminaron su maqueta del ciclo del agua.'],
+         ['N','El Prof. Martín pidió una foto de cada maqueta antes de las 18 h. ¡Faltan 40 minutos!'],
+         ['A','¿Y cómo se la mando? El profe está en el liceo y yo estoy en mi casa…']]},
+ {aria:'Un sobre viaja por el cielo desde la casa de Alex hasta el liceo',
+  svg:()=>`<rect class="f-sky" width="640" height="360"/>
+   <circle cx="78" cy="62" r="24" class="f-sun"/>
+   <g class="drift">${cloud(230,70)}${cloud(470,52,.8)}</g>
+   <path d="M0 255 Q160 225 320 250 T640 245 V360 H0Z" class="f-grass"/>
+   <rect x="80" y="170" width="100" height="84" class="f-white s-ink" stroke-width="3"/><path d="M68 174 L130 118 L192 174Z" class="f-red s-ink" stroke-width="3" stroke-linejoin="round"/>
+   <rect x="96" y="208" width="24" height="46" class="f-wood"/><rect x="138" y="192" width="28" height="24" class="f-sun s-ink" stroke-width="3"/>
+   <text x="130" y="282" text-anchor="middle" font-size="15" class="f-ink">Casa de Alex</text>
+   <rect x="440" y="142" width="150" height="112" class="f-white s-ink" stroke-width="3"/><rect x="434" y="128" width="162" height="18" rx="3" class="f-accent"/>
+   ${[460,505,550].map(x=>`<rect x="${x}" y="164" width="24" height="22" class="f-sky s-ink" stroke-width="2"/>`).join('')}
+   <rect x="460" y="204" width="24" height="22" class="f-sky s-ink" stroke-width="2"/><rect x="550" y="204" width="24" height="22" class="f-sky s-ink" stroke-width="2"/>
+   <rect x="500" y="210" width="30" height="44" class="f-wood"/>
+   <line x1="515" y1="128" x2="515" y2="82" class="s-ink" stroke-width="3"/><path d="M515 84 q14 -6 28 0 q-14 6 -28 12z" class="f-red"/>
+   <text x="515" y="282" text-anchor="middle" font-size="15" class="f-ink">Liceo</text>
+   <path d="M150 205 Q330 10 505 190" fill="none" class="s-ink" stroke-width="2.5" stroke-dasharray="6 9" stroke-opacity=".45"/>
+   <circle cx="517" cy="175" r="18" fill="none" class="s-accent ping" stroke-width="4"/>
+   <g class="flyenv"><rect x="-17" y="-12" width="34" height="24" rx="3" class="f-white s-ink" stroke-width="2.5"/><path d="M-17 -10 L0 3 L17 -10" fill="none" class="s-ink" stroke-width="2.5"/></g>
+   ${kid(310,350,{...LUCIA,s:.82,cls:'walkin'})}`,
+  lines:[['L','¡Mandásela por correo electrónico! Le sacás una foto a la maqueta y se la adjuntás.'],
+         ['L','Llega en segundos, aunque el profe esté lejos. Su dirección es martin.rodriguez@liceo.ejemplo'],
+         ['A','¡Buenísimo! Voy a abrir mi correo.']]},
+ {aria:'Alex mira con preocupación la pantalla, donde apareció un correo que dice que ganó una tablet',
+  svg:()=>`${room(300)}
+   <rect x="120" y="262" width="480" height="14" rx="3" class="f-wood"/><rect x="560" y="276" width="12" height="40" class="f-wood"/>
+   <rect x="222" y="74" width="284" height="186" rx="10" class="f-ink"/><rect x="232" y="84" width="264" height="166" rx="3" class="f-white"/>
+   <path d="M196 262 H532 L548 274 H180Z" class="f-ink"/>
+   <rect x="232" y="84" width="264" height="20" class="f-accent"/>
+   ${[116,136,156,176,196,216].map(y=>`<rect x="244" y="${y}" width="${200+((y*7)%40)}" height="9" rx="4" class="f-muted" opacity=".25"/>`).join('')}
+   <g class="popin"><rect x="250" y="124" width="228" height="104" rx="10" class="f-white" stroke="var(--s-red)" stroke-width="3"/>
+     <path d="M250 150 V134 a10 10 0 0 1 10 -10 h208 a10 10 0 0 1 10 10 V150Z" class="f-red"/>
+     <text x="364" y="142" text-anchor="middle" font-size="13" class="f-white blink">¡¡GANASTE UNA TABLET!!</text>
+     <text x="364" y="176" text-anchor="middle" font-size="12.5" class="f-ink">Respondé con tu contraseña</text>
+     <text x="364" y="198" text-anchor="middle" font-size="12.5" class="f-red">¡Solo tenés 2 horas!</text></g>
+   <g transform="rotate(-8 566 236)"><rect x="540" y="214" width="52" height="42" rx="3" class="f-white s-ink" stroke-width="2"/><path d="M548 248 L562 226 L576 248Z" fill="#8c7b69"/><ellipse cx="582" cy="248" rx="7" ry="3" class="f-water"/></g>
+   ${kid(118,352,{mood:'worried'})}
+   <text x="170" y="196" font-size="44" class="f-accent floaty">?</text>`,
+  lines:[['N','Alex abre su correo y… ¡aparece algo raro!'],
+         ['A','¿Gané una tablet? ¿Y me piden la contraseña? Mmm… no sé qué hacer.'],
+         ['A','Nunca usé el correo. ¿Me ayudás a mandarle la foto al profe y a descubrir si esto es una trampa?']]}
+];
+const SPK={N:null,A:{name:'Alex',p:ME},L:{name:'Lucía',p:C(1)}};
+let sidx=0;
+function renderStory(){
+  const sc=SCENES[sidx], last=sidx===SCENES.length-1;
+  $('#sep').textContent=`Escena ${sidx+1} de ${SCENES.length}`;
+  $('#sstage').innerHTML=`<svg viewBox="0 0 640 360" role="img" aria-label="${esc(sc.aria)}">${sc.svg()}</svg>`;
+  $('#sdlg').innerHTML=sc.lines.map(([k,t],i)=>{const s=SPK[k];
+    return s?`<div class="line" style="--d:${.4+i*1.4}s">${av(s.p)}<div class="bub"><b>${s.name}</b>${esc(t)}</div></div>`
+            :`<div class="line narr" style="--d:${.4+i*1.4}s"><div class="avatar"><svg class="i" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg></div><div class="bub">${esc(t)}</div></div>`;}).join('');
+  $('#sdots').innerHTML=SCENES.map((_,i)=>`<button class="${i===sidx?'on':''}" data-act="sdot" data-i="${i}" aria-label="Escena ${i+1}"></button>`).join('');
+  $('#snext').textContent=last?'¡Sí, te ayudo!':'Siguiente';
+}
+function openStory(){ sidx=0; $('#story').hidden=false; $('#intro').hidden=true; $('#drawer').hidden=true; $('#scrim').hidden=true; renderStory(); $('#snext').focus({preventScroll:true}); }
+function closeStory(){ $('#story').hidden=true; openIntro(); }
+$('#story').addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return; e.stopPropagation();
+  const a=el.dataset.act;
+  if(a==='snext'){ if(sidx<SCENES.length-1){sidx++;renderStory();} else closeStory(); }
+  if(a==='sskip') closeStory();
+  if(a==='sdot'){ sidx=+el.dataset.i; renderStory(); }
+});
+document.addEventListener('keydown',e=>{
+  if($('#story').hidden) return;
+  if(e.key==='ArrowRight'){ if(sidx<SCENES.length-1){sidx++;renderStory();} }
+  if(e.key==='ArrowLeft'&&sidx>0){ sidx--; renderStory(); }
+});
+
+document.body.classList.add('guide');
+updRetos(); render(); openStory();
+</script>
+
+</body></html>

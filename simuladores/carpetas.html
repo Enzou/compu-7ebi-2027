@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aprendo a usar carpetas</title>
+<style>
+/* VOICE: claro y amable, con voseo, para chicos de 9 a 11; la interfaz imita la de Windows para que lo aprendido sirva en la compu real.
+   IDEA: un escritorio de Windows de práctica: Explorador de archivos, ventanas con barra de título y barra de tareas.
+   PICTURE: la ventana del Explorador (panel de navegación, barra de direcciones, íconos de carpeta) ocupa el primer plano.
+   COLOUR and TYPE: fondo de pantalla azul, ventanas gris claro tipo Mica, acento azul #0067c0, carpetas amarillas; Segoe UI.
+   LAYOUT: Explorador grande a la izquierda, ventanas de Carpi y Misiones a la derecha, barra de tareas abajo; se apila en pantallas angostas. */
+:root{color-scheme:light dark;
+--wall:light-dark(linear-gradient(135deg,#0a3a8c 0%,#1867d6 45%,#6fb4ff 100%),linear-gradient(135deg,#04122e 0%,#0b3577 50%,#1d5fae 100%));
+--win:light-dark(#f3f3f3,#202020);--pane:light-dark(#ffffff,#191919);--ink:light-dark(#1a1a1a,#f3f3f3);--soft:light-dark(#5d5d5d,#b5b5b5);
+--line:light-dark(#e5e5e5,#333);--hov:light-dark(#f0f6fd,#2b2b2b);--sel:light-dark(#cce8ff,#344b62);--selB:light-dark(#99d1ff,#4a7aa6);
+--acc:light-dark(#0067c0,#4cc2ff);--accInk:light-dark(#fff,#000);--btn:light-dark(#fbfbfb,#2d2d2d);--red:#c42b1c;--ok:#0f7b0f;--menu:light-dark(#f9f9f9,#2c2c2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--wall) fixed;color:var(--ink);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip;padding-bottom:64px}
+h1,h2,h3{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:600;margin:0;line-height:1.1}
+.top{max-width:1280px;margin:0 auto;padding:22px max(3vw,12px) 14px;color:#fff}
+.top h1{font-size:clamp(30px,4.4vw,44px);text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.top p{margin:.3em 0 0;max-width:68ch;font-size:16px;opacity:.95}
+.desk{max-width:1280px;margin:0 auto;padding:0 max(3vw,12px) 20px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:980px){.desk{grid-template-columns:minmax(0,1fr)}}
+/* ventanas */
+.w{background:var(--win);border:1px solid light-dark(rgba(0,0,0,.12),rgba(255,255,255,.1));border-radius:9px;box-shadow:0 26px 60px -20px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.18);overflow:hidden}
+.tb{display:flex;align-items:center;height:40px;padding-left:12px;gap:8px;font-size:13px;user-select:none}
+.tb svg{width:16px;height:16px;flex:none}
+.tb .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab{display:flex;align-items:center;gap:8px;align-self:flex-end;height:34px;padding:0 12px;background:var(--btn);border-radius:8px 8px 0 0;max-width:240px;font-size:13px}
+.tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap{display:flex;margin-left:auto;align-self:stretch}
+.cap i{width:46px;display:grid;place-items:center;font-style:normal;font-size:14px;color:var(--ink)}
+.cap i:last-child:hover{background:var(--red);color:#fff}.cap i:not(:last-child):hover{background:var(--hov)}
+/* explorador */
+.addr{display:flex;align-items:center;gap:4px;padding:6px 10px;background:var(--btn);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ib{width:40px;height:40px;border:0;background:none;border-radius:6px;display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0}
+.ib:hover:not(:disabled){background:var(--hov)}.ib:disabled{opacity:.35;cursor:default}
+.ib svg{width:18px;height:18px}
+.crumbs{flex:1 1 300px;display:flex;align-items:center;flex-wrap:wrap;min-height:36px;border:1px solid var(--line);border-radius:6px;background:var(--pane);padding:0 6px;gap:0}
+.crumbs svg{width:16px;height:16px;margin:0 4px}
+.crumbs a{padding:4px 6px;border-radius:4px;cursor:pointer;color:var(--ink)}
+.crumbs a:hover,.crumbs a.over{background:var(--hov)}
+.crumbs b{color:var(--soft);font-weight:400;padding:0 1px}
+.search{flex:0 1 220px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-bottom:2px solid var(--acc);border-radius:6px;background:var(--pane);padding:0 10px;min-height:36px}
+.search svg{width:15px;height:15px;color:var(--soft)}
+.search input{border:0;background:none;color:var(--ink);font:inherit;font-size:16px;width:100%;outline:0;padding:6px 0}
+@media(max-width:640px){.search{flex:1 1 100%}}
+.cmd{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--win)}
+.cmd button{font:inherit;font-size:14px;min-height:40px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--ink);display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.cmd button svg{width:18px;height:18px;flex:none}
+.cmd button:hover:not(:disabled){background:var(--hov)}
+.cmd button:disabled{opacity:.38;cursor:default}
+.cmd button.on{background:var(--sel)}
+.cmd .new{background:var(--acc);color:var(--accInk);padding:0 14px;margin-right:6px}
+.cmd .new:hover:not(:disabled){background:var(--acc);filter:brightness(1.08)}
+.sep{width:1px;height:24px;background:var(--line);margin:0 6px}
+button:focus-visible,.it:focus-visible,.tr:focus-visible,.crumbs a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.body{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:440px;background:var(--pane)}
+@media(max-width:640px){.body{grid-template-columns:minmax(0,1fr)}.tree{max-height:180px;border-right:0!important;border-bottom:1px solid var(--line)}}
+.tree{border-right:1px solid var(--line);padding:8px 4px;overflow:auto;background:var(--win)}
+.tree hr{border:0;border-top:1px solid var(--line);margin:6px 8px}
+.tr{display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 8px;border-radius:4px;cursor:pointer;white-space:nowrap;position:relative;font-size:14px}
+.tr svg{width:20px;height:20px;flex:none}
+.tr:hover{background:var(--hov)}.tr.on{background:var(--sel)}
+.tr.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--acc)}
+.tr.over{outline:2px dashed var(--acc)}
+.view{padding:10px 12px;position:relative}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}
+.it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 6px;border-radius:4px;border:1px solid transparent;cursor:default;user-select:none;text-align:center}
+.it:hover{background:var(--hov)}
+.it.sel{background:var(--sel);border-color:var(--selB)}
+.it.over{background:var(--sel);border:1px dashed var(--acc)}
+.it.drag{opacity:.45}
+.it svg{width:72px;height:72px}
+.it .nm{font-size:14px;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.it input{width:100%;font:inherit;font-size:16px;padding:2px 4px;border:1px solid var(--acc);border-bottom-width:2px;border-radius:3px;background:var(--pane);color:var(--ink);text-align:center}
+/* detalles */
+.list{display:grid;font-size:14px}
+.lh,.list .it{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);align-items:center;gap:10px;padding:4px 8px;text-align:left}
+.lh{color:var(--soft);border-bottom:1px solid var(--line);margin-bottom:2px;font-size:13px}
+.list .it{flex-direction:row;min-height:34px}
+.list .it .nc{display:flex;align-items:center;gap:8px}
+.list .it svg{width:22px;height:22px;flex:none}
+.list .it .nm{-webkit-line-clamp:1;text-align:left}
+.list .it .ty{color:var(--soft)}
+.list .it input{text-align:left}
+@media(max-width:480px){.lh,.list .it{grid-template-columns:minmax(0,1fr)}.lh span+span,.list .it .ty{display:none}}
+.empty{grid-column:1/-1;text-align:center;color:var(--soft);padding:60px 10px}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 12px;font-size:13px;color:var(--soft);background:var(--win);border-top:1px solid var(--line);min-height:32px}
+/* ventanas laterales */
+aside{display:grid;gap:16px}
+.wb{padding:14px 16px 16px;background:var(--pane)}
+.carpi{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:start}
+.carpi svg{width:76px;height:76px}
+.bub{background:var(--win);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:10px 12px;font-size:15px;min-height:76px}
+.bub.bad{border-left-color:var(--red)}.bub.good{border-left-color:var(--ok)}
+.hop{animation:hop .5s ease}
+@keyframes hop{30%{transform:translateY(-9px)}60%{transform:none}80%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.hop{animation:none}}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.wbtn{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:5px;border:1px solid light-dark(#d1d1d1,#3d3d3d);border-bottom-color:light-dark(#bdbdbd,#3d3d3d);background:var(--btn);color:var(--ink);cursor:pointer}
+.wbtn:hover{background:var(--hov)}
+.wbtn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.wbtn.red{background:var(--red);border-color:var(--red);color:#fff}
+.wbtn:disabled{opacity:.4}
+.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:2px 0 12px}
+.meter div{height:100%;background:var(--acc);transition:width .4s}
+.mtop{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+.mis{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.mis li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start}
+.mis .ck{width:20px;height:20px;margin-top:2px;border-radius:4px;border:1.5px solid var(--soft);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.mis li.done .ck{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.mis li.done span{color:var(--soft);text-decoration:line-through}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.tips{padding-left:20px;margin:4px 0 8px;display:grid;gap:6px}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:4px 0}
+.legend div{display:flex;align-items:center;gap:8px;font-size:13px}.legend svg{width:30px;height:30px;flex:none}
+.kbd{font-size:13px;color:var(--soft)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-family:inherit;background:var(--win)}
+/* menú contextual y diálogos */
+.ctx{position:fixed;z-index:20;min-width:220px;background:var(--menu);border:1px solid light-dark(rgba(0,0,0,.1),rgba(255,255,255,.1));border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:4px;display:none}
+.ctx.on{display:block}
+.ctx button{display:flex;align-items:center;gap:12px;width:100%;min-height:36px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;padding:0 12px;border-radius:4px;cursor:pointer;text-align:left}
+.ctx button:hover:not(:disabled){background:var(--hov)}.ctx button:disabled{opacity:.38}
+.ctx button svg{width:16px;height:16px}
+.ctx button kbd{margin-left:auto;border:0;background:none;color:var(--soft);font-size:12px}
+.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;place-items:center;padding:16px;z-index:30}
+.ov.on{display:grid}
+.dlg{width:min(460px,100%);max-height:85vh;display:flex;flex-direction:column}
+.dlg .in{padding:16px 20px;background:var(--pane);overflow:auto}
+.dlg h3{font-size:20px;margin-bottom:8px}
+.dlg .ft{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;background:var(--win);border-top:1px solid var(--line)}
+.pick{display:grid;gap:2px;margin-top:8px}
+.pick button{display:flex;align-items:center;gap:8px;min-height:36px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;border-radius:4px;cursor:pointer}
+.pick button:hover:not(:disabled){background:var(--hov)}.pick button:disabled{opacity:.4}
+.pick svg{width:20px;height:20px}
+/* barra de tareas */
+.task{position:fixed;left:0;right:0;bottom:0;height:52px;z-index:10;background:light-dark(rgba(238,243,250,.88),rgba(28,28,28,.9));backdrop-filter:blur(20px);border-top:1px solid light-dark(rgba(0,0,0,.08),rgba(255,255,255,.08));display:flex;align-items:center;justify-content:center;gap:4px;padding:0 10px}
+.task button{width:44px;height:44px;border:0;border-radius:6px;background:none;display:grid;place-items:center;cursor:pointer;position:relative}
+.task button:hover{background:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.08))}
+.task button svg{width:26px;height:26px}
+.task button.act::after{content:"";position:absolute;bottom:2px;left:16px;right:16px;height:3px;border-radius:2px;background:var(--acc)}
+.clock{position:absolute;right:14px;text-align:right;font-size:12px;line-height:1.3;color:var(--ink)}
+@media(max-width:520px){.clock{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Aprendo a usar carpetas</h1>
+  <p>Una compu de práctica que se parece a Windows: abrí, creá, renombrá, arrastrá y borrá sin miedo. Nada de lo que hagas acá toca archivos de verdad.</p>
+</div>
+
+<div class="desk">
+  <section class="w" aria-label="Explorador de archivos">
+    <div class="tb">
+      <div class="tab" id="tab"></div>
+      <div class="cap" aria-hidden="true"><i>&#8212;</i><i>&#9633;</i><i>&#10005;</i></div>
+    </div>
+    <div class="addr">
+      <button class="ib" id="bBack" title="Atrás (Alt + ←)" aria-label="Atrás"></button>
+      <button class="ib" id="bFwd" title="Adelante" aria-label="Adelante"></button>
+      <button class="ib" id="bUp" title="Subir a la carpeta de arriba" aria-label="Subir"></button>
+      <button class="ib" id="bRef" title="Actualizar" aria-label="Actualizar"></button>
+      <nav class="crumbs" id="crumbs" aria-label="Barra de direcciones"></nav>
+      <label class="search"><span id="sIco"></span><input id="q" type="search" placeholder="Buscar" aria-label="Buscar en esta carpeta"></label>
+    </div>
+    <div class="cmd" id="cmd">
+      <button class="new" id="bNew"></button>
+      <span class="sep"></span>
+      <button id="bOpen"></button>
+      <button id="bRen"></button>
+      <button id="bMove"></button>
+      <button id="bDel"></button>
+      <button id="bRes"></button>
+      <button id="bEmpty"></button>
+      <span class="sep"></span>
+      <button id="bUndo"></button>
+      <span class="sep"></span>
+      <button id="vIco" title="Íconos grandes"></button>
+      <button id="vDet" title="Detalles"></button>
+    </div>
+    <div class="body">
+      <div class="tree" id="tree" aria-label="Panel de navegación"></div>
+      <div class="view" id="view"><div id="grid"></div></div>
+    </div>
+    <div class="status"><span id="count"></span><span>Clic: elegir · Doble clic: abrir · Clic derecho: más opciones · Arrastrar: mover</span></div>
+  </section>
+
+  <aside>
+    <section class="w" id="carpiW" aria-label="Carpi, tu ayudante">
+      <div class="tb"><span id="cIco"></span><span class="t">Carpi · tu ayudante</span><div class="cap" aria-hidden="true"><i>&#8212;</i><i>&#10005;</i></div></div>
+      <div class="wb">
+        <div class="carpi">
+          <svg id="mascot" viewBox="0 0 84 84" aria-hidden="true">
+            <ellipse cx="42" cy="78" rx="28" ry="4" fill="rgba(0,0,0,.15)"/>
+            <path d="M8 20q0-6 6-6h18l6 7h32q6 0 6 6v40q0 6-6 6H14q-6 0-6-6z" fill="#e8a400"/>
+            <path d="M8 30q0-5 5-5h58q5 0 5 5v37q0 6-6 6H14q-6 0-6-6z" fill="#ffcb47"/>
+            <path d="M12 29h60" stroke="#ffe59a" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="31" cy="47" r="7" fill="#fff"/><circle cx="53" cy="47" r="7" fill="#fff"/>
+            <circle cx="32" cy="48" r="3.6" fill="#1a1a1a"/><circle cx="54" cy="48" r="3.6" fill="#1a1a1a"/>
+            <path d="M33 59q9 7 18 0" stroke="#1a1a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <circle cx="23" cy="57" r="4" fill="#ff8a7f" opacity=".7"/><circle cx="61" cy="57" r="4" fill="#ff8a7f" opacity=".7"/>
+          </svg>
+          <div class="bub" id="bub" role="status" aria-live="polite"></div>
+        </div>
+        <div class="btns"><button class="wbtn pri" id="bTip">Dame un consejo</button><button class="wbtn" id="bReset">Empezar de nuevo</button></div>
+      </div>
+    </section>
+
+    <section class="w" aria-label="Misiones">
+      <div class="tb"><span id="mIco"></span><span class="t">Misiones</span><div class="cap" aria-hidden="true"><i>&#8212;</i><i>&#10005;</i></div></div>
+      <div class="wb">
+        <div class="mtop"><span>Tu progreso</span><span id="mcount"></span></div>
+        <div class="meter"><div id="meter" style="width:0"></div></div>
+        <ul class="mis" id="mis"></ul>
+      </div>
+    </section>
+
+    <section class="w" aria-label="Ayuda">
+      <div class="tb"><span id="hIco"></span><span class="t">Ayuda</span><div class="cap" aria-hidden="true"><i>&#8212;</i><i>&#10005;</i></div></div>
+      <div class="wb">
+        <details><summary>Todos los consejos de Carpi</summary><ol class="tips" id="tips"></ol></details>
+        <details><summary>¿Qué es cada ícono?</summary><div class="legend" id="legend"></div></details>
+        <details><summary>Atajos de teclado</summary>
+          <p class="kbd"><kbd>F2</kbd> cambiar nombre · <kbd>Supr</kbd> eliminar · <kbd>Enter</kbd> abrir · <kbd>Alt</kbd>+<kbd>←</kbd> atrás · <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshacer · <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>N</kbd> nueva carpeta</p>
+        </details>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<div class="ctx" id="ctx" role="menu"></div>
+<div class="ov" id="ov"><div class="w dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
+
+<div class="task" aria-label="Barra de tareas">
+  <button id="tStart" title="Inicio" aria-label="Inicio"></button>
+  <button id="tExp" class="act" title="Explorador de archivos" aria-label="Explorador de archivos"></button>
+  <button id="tCarpi" title="Carpi" aria-label="Carpi"></button>
+  <div class="clock" id="clock"></div>
+</div>
+
+<script>
+{
+const SP={root:'Mi compu',desk:'Escritorio',docs:'Documentos',down:'Descargas',pics:'Imágenes',music:'Música',trash:'Papelera de reciclaje'};
+const TYPES={docx:['#185abd','Documento de texto','documento de texto'],txt:['#6b6b6b','Nota de texto','nota de texto'],pdf:['#d13438','Documento PDF','documento PDF (para leer o imprimir)'],jpg:['#107c41','Imagen JPG','foto o imagen'],png:['#107c41','Imagen PNG','imagen o dibujo'],mp3:['#8661c5','Audio MP3','canción o sonido'],mp4:['#ca5010','Video MP4','video'],zip:['#8a7a55','Carpeta comprimida','archivo comprimido: muchos archivos apretados en uno']};
+const ENTER={
+ root:'Esta es tu compu. Las carpetas con dibujito son especiales: Windows las crea sola y no se pueden borrar ni cambiar de nombre.',
+ desk:'El Escritorio es lo que ves al prender la compu, detrás de las ventanas. Si guardás todo acá se llena y no encontrás nada. Dejá solo lo que usás hoy.',
+ docs:'Documentos es el lugar para tus trabajos. Truco: hacé una carpeta por materia, como "Matemática" o "Ciencias".',
+ down:'Descargas es donde cae TODO lo que bajás de internet o te mandan. Se llena rapidísimo con nombres raros. ¡Revisala y ordená seguido!',
+ pics:'Imágenes guarda fotos y dibujos. Podés hacer carpetas por paseo o por fecha, por ejemplo "2026 paseo a la playa".',
+ music:'Música guarda canciones y sonidos. Suelen terminar en .mp3.',
+ trash:'La Papelera de reciclaje guarda lo que eliminás, por si te arrepentís. Elegí algo y tocá "Restaurar" para devolverlo. Si la vaciás, se borra para siempre.'};
+const TIPS=[
+ 'Poné nombres que digan qué hay adentro: "Cuento de dragones" es mejor que "Documento (1)".',
+ 'Hacé una carpeta por materia o por proyecto. Así encontrás todo en segundos.',
+ 'Revisá Descargas seguido: ahí cae todo lo que bajás de internet.',
+ 'No uses estos signos en los nombres: / \\ : * ? " < > |  — Windows no los acepta.',
+ 'Lo que va después del punto (.jpg, .pdf) es la extensión: le dice a la compu qué tipo de archivo es. ¡No la borres!',
+ 'No hace falta meter carpetas dentro de carpetas dentro de carpetas. Dos o tres niveles alcanzan.',
+ 'Si ponés la fecha al principio, quedan ordenadas solas: "2026-11 feria de ciencias".',
+ 'El Escritorio no es un cajón para todo. Guardá tus trabajos en Documentos.',
+ 'Si eliminás algo sin querer, buscalo en la Papelera de reciclaje antes de vaciarla.',
+ 'Probá el clic derecho: casi siempre aparece un menú con lo que podés hacer.',
+ 'La vista "Detalles" muestra el tipo de cada archivo. Sirve cuando hay muchos.',
+ 'Usá la caja "Buscar" de arriba a la derecha para encontrar algo rápido.',
+ 'Guardá una copia de lo importante en otro lugar (un pendrive o la nube), por si la compu se rompe.',
+ 'Si bajaste un archivo que no conocés, preguntale a un adulto antes de abrirlo.'];
+const MIS=[
+ ['Abrí la carpeta Descargas.',s=>s.seen.includes('down')],
+ ['Creá una carpeta llamada "Escuela" dentro de Documentos.',s=>!!child(s,'docs','escuela')],
+ ['Cambiale el nombre a IMG_2034.jpg: que se llame "mi perro.jpg".',s=>low(s.N.f1&&s.N.f1.name)==='mi perro.jpg'],
+ ['Arrastrá la foto del perro a la carpeta Imágenes.',s=>!!(s.N.f1&&s.N.f1.parent==='pics')],
+ ['Guardá ficha_ciencias.pdf en tu carpeta Escuela.',s=>{const e=child(s,'docs','escuela');return !!(e&&s.N.f3&&s.N.f3.parent===e.id)}],
+ ['Dejá Descargas vacía: mandá cada archivo a su lugar o a la papelera.',s=>kidsOf(s,'down').length===0]];
+
+function seed(){
+ const N={},add=(id,name,parent,type='file',sp=false)=>N[id]={id,name,parent,type,sp};
+ add('root','Mi compu',null,'folder',true);
+ ['desk','docs','down','pics','music','trash'].forEach(k=>add(k,SP[k],'root','folder',true));
+ add('f1','IMG_2034.jpg','down');add('f2','cancion_cumple.mp3','down');add('f3','ficha_ciencias.pdf','down');
+ add('f4','video_experimento.mp4','down');add('f5','fotos_paseo.zip','down');add('f6','Documento (1).docx','down');
+ add('d1','Matemática','docs','folder');add('f7','tablas del 7.pdf','d1');add('f8','cuento de dragones.docx','docs');
+ add('f9','playa.jpg','pics');add('f10','tarea.docx','desk');add('f11','notas.txt','desk');
+ return {N,cur:'root',seen:['root'],next:1,done:[],view:'ico'};
+}
+const low=x=>(x||'').trim().toLowerCase();
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kidsOf=(s,id)=>Object.values(s.N).filter(n=>n.parent===id);
+const child=(s,id,name)=>kidsOf(s,id).find(n=>n.type==='folder'&&low(n.name)===name);
+const extOf=n=>{const i=n.lastIndexOf('.');return i>0?n.slice(i+1).toLowerCase():''};
+
+let S,sel=null,back=[],fwd=[],hist=[],tipI=0,q='';
+try{S=JSON.parse(localStorage.getItem('carpetas-v1'))}catch(e){}
+if(!S||!S.N||!S.N.root)S=seed();
+if(S.N.trash)S.N.trash.name=SP.trash;
+const save=()=>{try{localStorage.setItem('carpetas-v1',JSON.stringify(S))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()};
+const kids=id=>kidsOf(S,id).sort((a,b)=>(a.type===b.type?0:a.type==='folder'?-1:1)||a.name.localeCompare(b.name,'es',{numeric:true}));
+
+/* ---------- íconos ---------- */
+const L=(d,extra='')=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const UI={
+ back:L('<path d="M16 10H4m5-5-5 5 5 5"/>'),fwd:L('<path d="M4 10h12m-5-5 5 5-5 5"/>'),up:L('<path d="M10 16V4m-5 5 5-5 5 5"/>'),
+ ref:L('<path d="M16 10a6 6 0 1 1-2-4.5M16 3v3.5h-3.5"/>'),search:L('<circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/>'),
+ new:L('<path d="M10 4v12M4 10h12"/>'),open:L('<path d="M3 6.5V15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H9.5L8 5H4a1 1 0 0 0-1 1.5Z"/><path d="M9 11.5h5m-2-2 2 2-2 2"/>'),
+ ren:L('<path d="M4 15.5 5 12 13 4l3 3-8 8Z"/><path d="M11.5 5.5l3 3"/>'),move:L('<path d="M3 6V15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H9.5L8 5H4a1 1 0 0 0-1 1Z"/><path d="M7 11.5h6m-2-2 2 2-2 2"/>'),
+ del:L('<path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10M8.5 9v4.5M11.5 9v4.5"/>'),res:L('<path d="M5 8h7a4 4 0 0 1 0 8H8M5 8l3-3M5 8l3 3"/>'),
+ empty:L('<path d="M4 6h12M5.5 6l.8 10h7.4l.8-10M8 6V4h4v2M8 10l4 4m0-4-4 4"/>'),undo:L('<path d="M7 7H13a4 4 0 0 1 0 8H8M7 7l3-3M7 7l3 3"/>'),
+ ico:L('<rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1"/>'),
+ det:L('<path d="M3 5h14M3 10h14M3 15h14"/>'),chev:L('<path d="m8 5 5 5-5 5"/>'),
+ help:L('<circle cx="10" cy="10" r="7"/><path d="M8 8a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.6M10 14h.01"/>'),task:L('<path d="M5 10l3 3 7-7"/>')};
+const GLY={
+ desk:'<rect x="25" y="34" width="22" height="14" rx="1.5" fill="#0f6cbd"/><rect x="27" y="36" width="18" height="10" fill="#7ec3ff"/><path d="M32 52h8" stroke="#0f6cbd" stroke-width="2.5" stroke-linecap="round"/>',
+ docs:'<path d="M29 31h10l5 5v17H29z" fill="#fff" stroke="#0f6cbd" stroke-width="2"/><path d="M32 41h9M32 45h9M32 49h6" stroke="#0f6cbd" stroke-width="2" stroke-linecap="round"/>',
+ down:'<path d="M36 31v18m-7-7 7 7 7-7M28 54h16" stroke="#0f6cbd" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+ pics:'<rect x="25" y="33" width="22" height="18" rx="2" fill="#fff" stroke="#0f6cbd" stroke-width="2"/><path d="M27 49l6-7 4 4 3-3 5 6z" fill="#0f6cbd"/><circle cx="41" cy="38" r="2" fill="#0f6cbd"/>',
+ music:'<path d="M33 50V35l11-3v15" stroke="#0f6cbd" stroke-width="2.8" fill="none"/><circle cx="30.5" cy="50" r="3.5" fill="#0f6cbd"/><circle cx="41.5" cy="47" r="3.5" fill="#0f6cbd"/>'};
+function folderIcon(id){
+ if(id==='trash'){const full=kidsOf(S,'trash').length>0;
+  return `<svg viewBox="0 0 72 72"><defs><linearGradient id="bin" x1="0" x2="1"><stop offset="0" stop-color="#cfe3f5"/><stop offset=".5" stop-color="#f4f9ff"/><stop offset="1" stop-color="#b9d2ea"/></linearGradient></defs><path d="M17 18h38l-4 46q-.3 3-3 3H24q-2.7 0-3-3z" fill="url(#bin)" stroke="#7aa0c4" stroke-width="1.5"/><ellipse cx="36" cy="18" rx="19" ry="4" fill="#e2eefa" stroke="#7aa0c4" stroke-width="1.5"/>${full?'<path d="M24 19q4-11 11-5 5-9 12 1 4 2 0 4H25q-3 0-1-0z" fill="#fff" stroke="#9fb7cf" stroke-width="1.2"/><path d="M27 15l8 4" stroke="#ffcb47" stroke-width="3"/>':''}<path d="M30 35l4-6 4 6m-2 9h-8l3-5m14 5-4 6-4-6" stroke="#2f7fd0" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+ if(id==='root')return `<svg viewBox="0 0 72 72"><rect x="8" y="12" width="56" height="38" rx="3" fill="#1a1a1a"/><rect x="11" y="15" width="50" height="32" fill="url(#scr)"/><defs><linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a3a8c"/><stop offset="1" stop-color="#6fb4ff"/></linearGradient></defs><path d="M30 50l-3 10h18l-3-10" fill="#8a8a8a"/><rect x="22" y="59" width="28" height="4" rx="2" fill="#6b6b6b"/></svg>`;
+ return `<svg viewBox="0 0 72 72"><path d="M6 15q0-4 4-4h17l5 5h30q4 0 4 4v38q0 4-4 4H10q-4 0-4-4z" fill="#e9a21b"/><path d="M6 24q0-3 3-3h54q3 0 3 3v34q0 4-4 4H10q-4 0-4-4z" fill="#ffc83d"/><path d="M8 23h56" stroke="#ffe8a3" stroke-width="1.5"/>${GLY[id]||''}</svg>`}
+function fileIcon(name){
+ const e=extOf(name),t=TYPES[e]||['#6b6b6b','Archivo'];
+ return `<svg viewBox="0 0 72 72"><path d="M16 6h28l14 14v42q0 4-4 4H16q-4 0-4-4V10q0-4 4-4z" fill="#fff" stroke="#b8b8b8" stroke-width="1.5"/><path d="M44 6v10q0 4 4 4h10" fill="#ececec" stroke="#b8b8b8" stroke-width="1.5"/><path d="M20 26h20M20 32h26M20 38h16" stroke="#e1e1e1" stroke-width="2.5" stroke-linecap="round"/><rect x="8" y="44" width="40" height="17" rx="3" fill="${t[0]}"/><text x="28" y="56.5" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-weight="700" font-size="11" fill="#fff">${esc((e||'?').toUpperCase().slice(0,4))}</text></svg>`}
+const icon=n=>n.type==='folder'?folderIcon(n.id):fileIcon(n.name);
+const typeName=n=>n.type==='folder'?(n.sp?'Carpeta del sistema':'Carpeta de archivos'):(TYPES[extOf(n.name)]||[0,'Archivo'])[1];
+
+/* ---------- Carpi ---------- */
+const $=id=>document.getElementById(id);
+const bub=$('bub'),mascot=$('mascot');
+function say(msg,mood=''){bub.innerHTML=msg;bub.className='bub '+mood;mascot.classList.remove('hop');void mascot.getBoundingClientRect();mascot.classList.add('hop')}
+
+/* ---------- dibujar ---------- */
+function path(id){const p=[];let n=S.N[id];while(n){p.unshift(n);n=S.N[n.parent]}return p}
+function render(){
+ if(!S.N[S.cur])S.cur='root';
+ const cur=S.N[S.cur];
+ $('tab').innerHTML=folderIcon(S.cur)+`<span>${esc(cur.name)}</span>`;
+ $('crumbs').innerHTML=folderIcon(S.cur)+path(S.cur).map(n=>`<b>›</b><a tabindex="0" data-go="${n.id}" data-drop="${n.id}">${esc(n.name)}</a>`).join('');
+ const row=(id,d)=>`<div class="tr${id===S.cur?' on':''}" tabindex="0" data-go="${id}" data-drop="${id}" style="padding-left:${8+d*16}px">${folderIcon(id)}<span>${esc(S.N[id].name)}</span></div>`;
+ const sub=(id,d)=>kids(id).filter(k=>k.type==='folder').map(k=>row(k.id,d)+sub(k.id,d+1)).join('');
+ $('tree').innerHTML=['desk','down','docs','pics','music'].map(k=>row(k,0)).join('')+'<hr>'+row('root',0)+['desk','docs','down','pics','music'].map(k=>row(k,1)+sub(k,2)).join('')+'<hr>'+row('trash',0);
+ let ks=kids(S.cur);
+ if(q)ks=ks.filter(k=>low(k.name).includes(low(q)));
+ $('q').placeholder='Buscar en '+cur.name;
+ const empty=`<div class="empty">${q?'No hay elementos que coincidan con tu búsqueda.':S.cur==='trash'?'La papelera está vacía. ¡Todo limpio!':'Esta carpeta está vacía.<br>Creá una carpeta nueva o arrastrá algo hasta acá.'}</div>`;
+ const attrs=n=>`tabindex="0" draggable="${!n.sp}" data-id="${n.id}" ${n.type==='folder'?`data-drop="${n.id}"`:''}`;
+ if(S.view==='det'){
+  $('grid').className='list';
+  $('grid').innerHTML='<div class="lh"><span>Nombre</span><span>Tipo</span></div>'+(ks.length?ks.map(n=>`<div class="it" ${attrs(n)}><div class="nc">${icon(n)}<span class="nm">${esc(n.name)}</span></div><span class="ty">${esc(typeName(n))}</span></div>`).join(''):empty);
+ }else{
+  $('grid').className='grid';
+  $('grid').innerHTML=ks.length?ks.map(n=>`<div class="it" ${attrs(n)}>${icon(n)}<div class="nm">${esc(n.name)}</div></div>`).join(''):empty;
+ }
+ $('vIco').classList.toggle('on',S.view!=='det');$('vDet').classList.toggle('on',S.view==='det');
+ if(sel&&!ks.find(k=>k.id===sel))sel=null;
+ select(sel);missions();save();
+}
+function select(id){
+ sel=id;
+ document.querySelectorAll('.it').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
+ const n=id&&S.N[id],inT=S.cur==='trash',c=kidsOf(S,S.cur).length;
+ $('count').textContent=(c===1?'1 elemento':c+' elementos')+(n?'  |  1 elemento seleccionado':'');
+ $('bOpen').disabled=!n;
+ $('bRen').disabled=!n||n.sp||inT;
+ $('bMove').disabled=!n||n.sp||inT;
+ $('bDel').hidden=inT;$('bDel').disabled=!n||n.sp;
+ $('bRes').hidden=!inT;$('bRes').disabled=!n;
+ $('bEmpty').hidden=!inT;$('bEmpty').disabled=!kidsOf(S,'trash').length;
+ $('bNew').disabled=inT;
+ $('bUndo').disabled=!hist.length;
+ $('bBack').disabled=!back.length;$('bFwd').disabled=!fwd.length;$('bUp').disabled=!S.N[S.cur].parent;
+}
+function missions(){
+ let c=0;
+ $('mis').innerHTML=MIS.map(([t,f],i)=>{const ok=f(S);if(ok)c++;
+  if(ok&&!S.done.includes(i)){S.done.push(i);const all=MIS.every(m=>m[1](S));setTimeout(()=>say(all?'<b>¡Completaste todas las misiones!</b> Ya sabés ordenar carpetas como una persona experta.':`<b>¡Misión cumplida!</b> ${esc(t)}`,'good'),30)}
+  return `<li class="${ok?'done':''}"><div class="ck">${ok?'✓':''}</div><span>${esc(t)}</span></li>`}).join('');
+ $('meter').style.width=(c/MIS.length*100)+'%';$('mcount').textContent=`${c} de ${MIS.length}`;
+}
+
+/* ---------- acciones ---------- */
+function go(id,how='new'){
+ const n=S.N[id];if(!n||n.type!=='folder'||id===S.cur)return;
+ if(how==='new'){back.push(S.cur);fwd=[]}
+ S.cur=id;sel=null;q='';$('q').value='';
+ if(!S.seen.includes(id))S.seen.push(id);
+ render();
+ say(ENTER[id]?esc(ENTER[id]):`Estás en <b>${esc(n.name)}</b>. Para volver, usá la flecha ↑ o tocá un nombre en la barra de direcciones.`);
+}
+function open(id){
+ const n=S.N[id];if(!n)return;
+ if(n.type==='folder'){if(S.cur==='trash'){say('Para abrir una carpeta de la papelera, primero restaurala.');return}go(id);return}
+ const e=extOf(n.name),t=TYPES[e];
+ say(`Abriste <b>${esc(n.name)}</b>. Termina en <b>.${esc(e)}</b>, así que es ${t?esc(t[2]):'un archivo'}. Lo que va después del punto se llama <b>extensión</b> y le dice a Windows con qué programa abrirlo.${e==='zip'?' Para usar lo que tiene adentro, primero hay que hacer clic derecho y "Extraer todo".':''}`);
+}
+function check(name,parent,self){
+ const v=name.trim();
+ if(!v)return 'El nombre no puede quedar vacío.';
+ if(/[\\/:*?"<>|]/.test(v))return 'Ese nombre tiene un signo prohibido. Windows no acepta: / \\ : * ? " &lt; &gt; |';
+ if(v.length>40)return 'Ese nombre es muy largo. Mejor algo corto y claro.';
+ if(kidsOf(S,parent).some(k=>k.id!==self&&low(k.name)===low(v)))return 'Ya hay algo con ese nombre en esta carpeta. Dos cosas en el mismo lugar no pueden llamarse igual.';
+ return '';
+}
+function uniq(name,parent){
+ if(!kidsOf(S,parent).some(k=>low(k.name)===low(name)))return name;
+ const e=extOf(name),b=e?name.slice(0,-e.length-1):name;
+ for(let i=2;;i++){const t=`${b} (${i})${e?'.'+e:''}`;if(!kidsOf(S,parent).some(k=>low(k.name)===low(t)))return t}
+}
+function newFolder(){
+ if(S.cur==='trash'){say('No se pueden crear carpetas dentro de la Papelera.','bad');return}
+ if(S.cur==='root'){say('Mejor no crear carpetas sueltas acá. Entrá a <b>Documentos</b> (o a otra carpeta) y creala ahí.','bad');return}
+ snap();q='';$('q').value='';
+ const id='u'+(S.next++);
+ S.N[id]={id,name:uniq('Nueva carpeta',S.cur),parent:S.cur,type:'folder',sp:false};
+ render();select(id);rename(id,true);
+ say('¡Carpeta nueva! Escribile un nombre que diga qué vas a guardar adentro y apretá <b>Enter</b>.');
+}
+function rename(id,fresh){
+ const n=S.N[id];if(!n)return;
+ if(n.sp){say(`<b>${esc(n.name)}</b> es una carpeta especial de Windows: no se le puede cambiar el nombre.`,'bad');return}
+ const card=document.querySelector(`.it[data-id="${id}"]`);if(!card)return;
+ const nm=card.querySelector('.nm'),inp=document.createElement('input');
+ inp.value=n.name;inp.setAttribute('aria-label','Nuevo nombre');
+ nm.replaceWith(inp);card.draggable=false;inp.focus();
+ const dot=n.type==='file'?n.name.lastIndexOf('.'):-1;
+ inp.setSelectionRange(0,dot>0?dot:n.name.length);
+ let done=false;
+ const finish=ok=>{if(done)return;done=true;
+  let v=inp.value.trim();
+  if(!ok||v===n.name){render();return}
+  if(n.type==='file'){const e=extOf(n.name);if(e&&extOf(v)!==e){v=v.replace(/\.+$/,'')+'.'+e;setTimeout(()=>say(`¡Ojo! Le habías sacado la extensión <b>.${esc(e)}</b>. Se la volví a poner para que Windows sepa qué tipo de archivo es.`),40)}}
+  const err=check(v,n.parent,id);
+  if(err){render();say(err,'bad');return}
+  if(!fresh)snap();n.name=v;render();select(id);
+  if(!/[a-záéíóúñ]{3,}/i.test(v))say('Listo, pero ese nombre no dice mucho. Probá con palabras que expliquen qué es.');
+  else if(fresh)say(`¡Muy bien! La carpeta <b>${esc(v)}</b> está lista. Ahora podés arrastrar cosas adentro.`,'good');
+  else say(`Listo, ahora se llama <b>${esc(v)}</b>.`,'good')};
+ inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')finish(true);if(e.key==='Escape')finish(false)});
+ inp.addEventListener('blur',()=>finish(true));
+}
+function inside(id,target){let n=S.N[target];while(n){if(n.id===id)return true;n=S.N[n.parent]}return false}
+function move(id,dest){
+ const n=S.N[id],d=S.N[dest];if(!n||!d||d.type!=='folder')return;
+ if(n.sp){say('Las carpetas especiales no se pueden mover.','bad');return}
+ if(dest==='trash'){del(id);return}
+ if(n.parent===dest)return;
+ if(dest==='root'){say('Mejor no dejar cosas sueltas en "Mi compu". Elegí una carpeta como Documentos.','bad');return}
+ if(inside(id,dest)){say('¡No se puede meter una carpeta adentro de sí misma! Sería como guardar una caja adentro de ella misma.','bad');return}
+ snap();
+ const nm=uniq(n.name,dest),renamed=nm!==n.name;
+ n.name=nm;n.parent=dest;delete n.from;sel=null;render();
+ say(`Moviste <b>${esc(n.name)}</b> a <b>${esc(d.name)}</b>.${renamed?' Como ya había algo con el mismo nombre, Windows le agregó un número.':''}`,'good');
+}
+function del(id){
+ const n=S.N[id];if(!n||n.sp){say('Las carpetas especiales no se pueden eliminar.','bad');return}
+ snap();n.from=n.parent;n.name=uniq(n.name,'trash');n.parent='trash';sel=null;render();
+ say(`<b>${esc(n.name)}</b> fue a la Papelera de reciclaje. Si te arrepentís, entrá ahí y tocá "Restaurar".`);
+}
+function restore(id){
+ const n=S.N[id];if(!n)return;
+ const to=n.from&&S.N[n.from]&&!inside('trash',n.from)?n.from:'docs';
+ snap();n.name=uniq(n.name,to);n.parent=to;delete n.from;sel=null;render();
+ say(`<b>${esc(n.name)}</b> volvió a <b>${esc(S.N[to].name)}</b>. ¡Rescatado!`,'good');
+}
+function emptyTrash(){
+ dialog('Vaciar la Papelera de reciclaje','<p>¿Seguro que querés eliminar <b>para siempre</b> todo lo que hay en la papelera? En una compu de verdad, después no se puede recuperar.</p>',
+ [['Sí',()=>{snap();const kill=id=>{kidsOf(S,id).forEach(k=>kill(k.id));delete S.N[id]};kidsOf(S,'trash').forEach(k=>kill(k.id));render();say('La papelera quedó vacía. Recordá: antes de vaciarla, mirá bien que no haya nada importante.')},'pri'],['No',null]]);
+}
+function moveDialog(id){
+ const n=S.N[id];if(!n||n.sp)return;
+ const opts=[];const walk=(fid,d)=>{if(fid!=='root'&&!inside(id,fid))opts.push([fid,d]);kids(fid).filter(k=>k.type==='folder'&&k.id!=='trash').forEach(k=>walk(k.id,d+1))};walk('root',-1);
+ dialog(`Mover «${esc(n.name)}»`,`<p>Elegí a qué carpeta lo querés llevar:</p><div class="pick">${opts.map(([f,d])=>`<button data-to="${f}" style="padding-left:${10+d*18}px"${f===n.parent?' disabled':''}>${folderIcon(f)}${esc(S.N[f].name)}</button>`).join('')}</div>`,[['Cancelar',null]]);
+ $('dlg').querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{close();move(id,b.dataset.to)});
+}
+function dialog(title,html,btns){
+ $('dlg').innerHTML=`<div class="tb"><span class="t">${title}</span><div class="cap"><i data-x>&#10005;</i></div></div><div class="in"><h3>${title}</h3>${html}</div><div class="ft">${btns.map((b,i)=>`<button data-b="${i}" class="wbtn ${b[2]||''}">${b[0]}</button>`).join('')}</div>`;
+ $('dlg').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{close();const f=btns[+e.dataset.b][1];if(f)f()});
+ $('dlg').querySelector('[data-x]').onclick=close;
+ $('ov').classList.add('on');const f=$('dlg').querySelector('.ft button');if(f)f.focus();
+}
+const close=()=>$('ov').classList.remove('on');
+function undo(){if(!hist.length)return;const keep=S.done,v=S.view;S=JSON.parse(hist.pop());S.done=keep;S.view=v;sel=null;render();say('Deshice lo último que hiciste.')}
+function setView(v){S.view=v;render();say(v==='det'?'Vista <b>Detalles</b>: una lista con el nombre y el <b>tipo</b> de cada archivo. Muy útil cuando hay muchos.':'Vista <b>Íconos grandes</b>: ves el dibujito de cada carpeta y archivo.')}
+
+/* ---------- menú del clic derecho ---------- */
+const ctx=$('ctx');
+function menu(x,y,id){
+ const n=id&&S.N[id],inT=S.cur==='trash';
+ const it=(ic,label,fn,dis,k='')=>({ic,label,fn,dis,k});
+ const items=n?(inT?[it('res','Restaurar',()=>restore(id)),'-',it('open','Abrir',()=>open(id))]:
+  [it('open','Abrir',()=>open(id),false,'Enter'),'-',it('ren','Cambiar nombre',()=>rename(id),n.sp,'F2'),it('move','Mover a…',()=>moveDialog(id),n.sp),it('del','Eliminar',()=>del(id),n.sp,'Supr')]):
+  [it('new','Nueva carpeta',newFolder,inT),'-',it('ico','Íconos grandes',()=>setView('ico')),it('det','Detalles',()=>setView('det')),'-',it('ref','Actualizar',()=>{render();say('Actualizaste la carpeta: Windows vuelve a mirar qué hay adentro.')}),...(inT?[it('empty','Vaciar Papelera de reciclaje',emptyTrash,!kidsOf(S,'trash').length)]:[])];
+ ctx.innerHTML=items.map((m,i)=>m==='-'?'<hr>':`<button role="menuitem" data-m="${i}"${m.dis?' disabled':''}>${UI[m.ic]}${m.label}${m.k?`<kbd>${m.k}</kbd>`:''}</button>`).join('');
+ ctx.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{hideMenu();items[+b.dataset.m].fn()});
+ ctx.classList.add('on');
+ const r=ctx.getBoundingClientRect();
+ ctx.style.left=Math.max(4,Math.min(x,innerWidth-r.width-6))+'px';ctx.style.top=Math.max(4,Math.min(y,innerHeight-r.height-6))+'px';
+ const f=ctx.querySelector('button:not(:disabled)');if(f)f.focus();
+}
+const hideMenu=()=>ctx.classList.remove('on');
+
+/* ---------- botones ---------- */
+const lab=(id,ic,t)=>$(id).innerHTML=UI[ic]+(t?`<span>${t}</span>`:'');
+lab('bBack','back');lab('bFwd','fwd');lab('bUp','up');lab('bRef','ref');$('sIco').innerHTML=UI.search;
+lab('bNew','new','Nueva carpeta');lab('bOpen','open','Abrir');lab('bRen','ren','Cambiar nombre');lab('bMove','move','Mover a…');
+lab('bDel','del','Eliminar');lab('bRes','res','Restaurar');lab('bEmpty','empty','Vaciar papelera');lab('bUndo','undo','Deshacer');
+lab('vIco','ico','');lab('vDet','det','');
+$('cIco').innerHTML=UI.help;$('mIco').innerHTML=UI.task;$('hIco').innerHTML=UI.help;
+$('tStart').innerHTML='<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="#0067c0"/><path d="M8 13h10M13 8v10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+$('tExp').innerHTML=folderIcon('x');
+$('tCarpi').innerHTML='<svg viewBox="0 0 84 84"><path d="M8 20q0-6 6-6h18l6 7h32q6 0 6 6v40q0 6-6 6H14q-6 0-6-6z" fill="#e8a400"/><path d="M8 30q0-5 5-5h58q5 0 5 5v37q0 6-6 6H14q-6 0-6-6z" fill="#ffcb47"/><circle cx="31" cy="47" r="8" fill="#fff"/><circle cx="53" cy="47" r="8" fill="#fff"/><circle cx="32" cy="48" r="4" fill="#1a1a1a"/><circle cx="54" cy="48" r="4" fill="#1a1a1a"/></svg>';
+
+$('bNew').onclick=newFolder;
+$('bOpen').onclick=()=>sel&&open(sel);
+$('bRen').onclick=()=>sel&&rename(sel);
+$('bMove').onclick=()=>sel&&moveDialog(sel);
+$('bDel').onclick=()=>sel&&del(sel);
+$('bRes').onclick=()=>sel&&restore(sel);
+$('bEmpty').onclick=emptyTrash;
+$('bUndo').onclick=undo;
+$('vIco').onclick=()=>setView('ico');$('vDet').onclick=()=>setView('det');
+$('bBack').onclick=()=>{if(back.length){fwd.push(S.cur);go(back.pop(),'hist')}};
+$('bFwd').onclick=()=>{if(fwd.length){back.push(S.cur);go(fwd.pop(),'hist')}};
+$('bUp').onclick=()=>{const p=S.N[S.cur].parent;if(p)go(p)};
+$('bRef').onclick=()=>{render();say('Actualizaste la carpeta: Windows vuelve a mirar qué hay adentro.')};
+$('q').oninput=e=>{q=e.target.value;render()};
+$('bTip').onclick=()=>{say('<b>Consejo:</b> '+esc(TIPS[tipI%TIPS.length]));tipI++};
+$('tCarpi').onclick=()=>{$('carpiW').scrollIntoView({behavior:'smooth',block:'center'});$('bTip').click()};
+$('tStart').onclick=()=>say('Este es el botón de <b>Inicio</b>. En una compu de verdad abre el menú con tus programas. Para buscar tus carpetas, usá el <b>Explorador de archivos</b> (el ícono de la carpeta amarilla).');
+$('tExp').onclick=()=>{go('root');document.querySelector('.desk').scrollIntoView({behavior:'smooth'})};
+$('bReset').onclick=()=>dialog('Empezar de nuevo','<p>La compu de práctica vuelve a como estaba al principio y las misiones se reinician.</p>',[['Empezar',()=>{S=seed();hist=[];back=[];fwd=[];sel=null;q='';$('q').value='';render();say(esc(ENTER.root))},'pri'],['Cancelar',null]]);
+$('ov').onclick=e=>{if(e.target.id==='ov')close()};
+$('tips').innerHTML=TIPS.map(t=>`<li>${esc(t)}</li>`).join('');
+$('legend').innerHTML=`<div>${folderIcon('x')}Carpeta</div><div>${folderIcon('down')}Carpeta especial</div><div>${folderIcon('trash')}Papelera</div>`+Object.entries(TYPES).map(([e,t])=>`<div>${fileIcon('a.'+e)}.${e}: ${esc(t[2].split(':')[0].split(' (')[0])}</div>`).join('');
+const tick=()=>{const d=new Date();$('clock').innerHTML=d.toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('es-UY')};tick();setInterval(tick,30000);
+
+/* ---------- eventos ---------- */
+const grid=$('grid');
+grid.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const c=e.target.closest('.it');select(c?c.dataset.id:null)});
+$('view').addEventListener('click',e=>{if(e.target.id==='view')select(null)});
+grid.addEventListener('dblclick',e=>{const c=e.target.closest('.it');if(c&&e.target.tagName!=='INPUT')open(c.dataset.id)});
+$('view').addEventListener('contextmenu',e=>{if(e.target.tagName==='INPUT')return;e.preventDefault();const c=e.target.closest('.it');if(c)select(c.dataset.id);else select(null);menu(e.clientX,e.clientY,c&&c.dataset.id)});
+document.addEventListener('click',e=>{if(!ctx.contains(e.target))hideMenu();const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+addEventListener('scroll',hideMenu,{passive:true});addEventListener('resize',hideMenu);
+document.addEventListener('keydown',e=>{
+ if(ctx.classList.contains('on')&&e.key==='Escape'){hideMenu();return}
+ if($('ov').classList.contains('on')){if(e.key==='Escape')close();return}
+ const g=e.target.closest&&e.target.closest('[data-go]');
+ if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.go);return}
+ if(e.target.tagName==='INPUT')return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+ if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='n'){e.preventDefault();newFolder();return}
+ if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();$('bBack').click();return}
+ if(e.altKey&&e.key==='ArrowRight'){e.preventDefault();$('bFwd').click();return}
+ const c=e.target.closest&&e.target.closest('.it');if(c)select(c.dataset.id);
+ if(c&&e.key==='ContextMenu'){e.preventDefault();const r=c.getBoundingClientRect();menu(r.left+20,r.top+20,c.dataset.id);return}
+ if(!sel)return;
+ if(e.key==='Enter')open(sel);
+ else if(e.key==='F2'){e.preventDefault();rename(sel)}
+ else if(e.key==='Delete'&&S.cur!=='trash')del(sel);
+});
+/* arrastrar y soltar */
+let dragId=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.it');if(!c)return;hideMenu();dragId=c.dataset.id;c.classList.add('drag');select(dragId);try{e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move'}catch(x){}});
+document.addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.drag,.over').forEach(e=>e.classList.remove('drag','over'))});
+document.addEventListener('dragover',e=>{const t=e.target.closest&&e.target.closest('[data-drop]');if(!t||!dragId||t.dataset.drop===dragId)return;e.preventDefault();document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));t.classList.add('over')});
+document.addEventListener('dragleave',e=>{const t=e.target.closest&&e.target.closest('[data-drop]');if(t&&!t.contains(e.relatedTarget))t.classList.remove('over')});
+document.addEventListener('drop',e=>{const t=e.target.closest&&e.target.closest('[data-drop]');if(!t||!dragId)return;e.preventDefault();const id=dragId;dragId=null;move(id,t.dataset.drop)});
+
+render();
+say(S.done.length?'¡Hola de nuevo! Seguí con tus misiones o pedime un consejo.':'¡Hola! Soy <b>Carpi</b>. Te voy a ayudar a ordenar esta compu. Empezá por la primera misión: <b>abrí Descargas</b> con doble clic, o tocála a la izquierda. Probá también el <b>clic derecho</b>.');
+}
+</script>
+</body>
+</html>

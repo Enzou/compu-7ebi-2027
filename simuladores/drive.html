@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misión Drive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: juguetón y claro para 10–13 años alrededor; sobrio y fiel a Drive dentro del simulador.
+   IDEA: un "simulador de vuelo" de Drive: practicas en una unidad igual a la real antes de usarla.
+   PICTURE: la ventana del simulador, con la interfaz de Drive (barra, Nuevo, menú lateral, carpetas, archivos).
+   COLOUR/TYPE: amarillo sol + tinta azul para la página; grises y azul de Drive con Roboto dentro del simulador.
+   LAYOUT: título breve, simulador ancho con panel de misión, luego apps, reglas, quiz y pasos reales. */
+:root{color-scheme:light dark;--sun:light-dark(#ffd23f,#3a3110);--bg:light-dark(#fffdf4,#15161d);--card:light-dark(#fff,#20222c);--ink:light-dark(#1b2240,#eef0fa);--soft:light-dark(#5a6283,#a9afc9);--line:light-dark(#e6e2cf,#343747);--blue:light-dark(#2f5bea,#7c9bff);--red:light-dark(#e8442a,#ff7a5e);--ok:light-dark(#178a4c,#5fd394);--hl:light-dark(#eef2ff,#2a3050);
+--d-bg:light-dark(#f8fafd,#1b1b1b);--d-surf:light-dark(#fff,#131314);--d-tile:light-dark(#f0f4f9,#282a2c);--d-hov:light-dark(#e1e5ea,#37393b);--d-ink:light-dark(#1f1f1f,#e3e3e3);--d-soft:light-dark(#444746,#c4c7c5);--d-sel:light-dark(#c2e7ff,#004a77);--d-blue:light-dark(#0b57d0,#a8c7fa);--d-srch:light-dark(#e9eef6,#282a2c);--d-line:light-dark(#c4c7c5,#444746)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}h2{font-size:clamp(28px,3.6vw,38px);font-weight:800}h3{font-size:21px;font-weight:600}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--sun);padding-bottom:clamp(20px,3vw,36px)}.hero p{max-width:62ch;margin:0}
+.prog{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px}
+.chip.done{background:var(--ink);color:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}
+svg.i{width:20px;height:20px;fill:currentColor;flex:none}
+/* ===== Simulador estilo Drive ===== */
+.win{font:14px/1.4 Roboto,Arial,sans-serif;color:var(--d-ink);background:var(--d-bg);border:1px solid var(--d-line);border-radius:14px;box-shadow:0 12px 40px rgba(20,30,60,.18);overflow:hidden;display:flex;flex-direction:column;min-height:560px;position:relative}
+.chrome{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--d-tile);border-bottom:1px solid var(--d-line);font-size:13px;color:var(--d-soft)}
+.chrome .dots i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;background:var(--d-line)}
+.chrome .url{flex:1;background:var(--d-surf);border-radius:999px;padding:4px 14px}
+.tag{font:800 12px Nunito,sans-serif;background:var(--sun);color:#1b2240;border-radius:6px;padding:2px 8px}
+.top{display:flex;align-items:center;gap:12px;padding:8px 16px}
+.brand{display:flex;align-items:center;gap:8px;width:220px;font-size:22px;color:var(--d-soft)}
+.brand .sq{width:34px;height:34px;border-radius:8px;background:var(--d-tile);display:grid;place-items:center;color:var(--d-blue)}
+.srch{flex:1;max-width:720px;display:flex;align-items:center;gap:12px;background:var(--d-srch);border-radius:999px;padding:0 16px;height:46px;color:var(--d-soft);font-size:16px}
+.ava{margin-left:auto;width:34px;height:34px;border-radius:50%;background:#7b5cd6;color:#fff;display:grid;place-items:center;font-weight:500}
+.body{display:grid;grid-template-columns:232px minmax(0,1fr);flex:1}
+.side{padding:4px 12px 16px 8px;position:relative}
+.new{display:inline-flex;align-items:center;gap:12px;background:var(--d-surf);border:0;border-radius:16px;padding:0 20px 0 16px;height:56px;font:500 14px Roboto,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.3),0 4px 8px 3px rgba(0,0,0,.15);margin:4px 0 16px 4px}
+.new:hover{box-shadow:0 2px 4px rgba(0,0,0,.3),0 6px 12px 4px rgba(0,0,0,.15);background:var(--d-tile)}
+.new svg{width:24px;height:24px}
+.nav{list-style:none;padding:0;margin:0}
+.nav button{display:flex;align-items:center;gap:16px;width:100%;background:none;border:0;border-radius:999px;padding:0 16px;height:36px;text-align:left;font:400 14px Roboto,sans-serif;color:var(--d-ink)}
+.nav button:hover{background:var(--d-hov)}.nav button.on{background:var(--d-sel);font-weight:500}
+.nav .gap{height:10px}
+.store{padding:10px 16px;font-size:13px;color:var(--d-soft)}.store .b{height:4px;background:var(--d-line);border-radius:2px;margin:8px 0 6px}.store .b i{display:block;height:100%;width:14%;background:var(--d-blue);border-radius:2px}
+.main{background:var(--d-surf);border-radius:16px;margin:0 16px 16px 0;padding:8px 20px 20px;position:relative}
+.crumb{display:flex;align-items:center;gap:2px;font-size:22px;padding:8px 0;flex-wrap:wrap}
+.crumb button{background:none;border:0;border-radius:999px;padding:4px 12px;font-size:22px;color:var(--d-ink)}
+.crumb button:hover{background:var(--d-hov)}.crumb .sep{color:var(--d-soft)}.crumb .last{padding:4px 12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.filters span{border:1px solid var(--d-line);border-radius:8px;padding:5px 12px;font-size:14px;color:var(--d-soft)}
+.sec{font-size:14px;font-weight:500;margin:14px 0 10px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.fold{display:flex;align-items:center;gap:12px;background:var(--d-tile);border-radius:12px;height:48px;padding:0 4px 0 16px;cursor:pointer;animation:pop .3s ease}
+.fold:hover{background:var(--d-hov)}.fold .nm{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold svg.i{color:var(--d-soft)}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.file{background:var(--d-tile);border-radius:12px;padding:4px 4px 12px;display:flex;flex-direction:column;animation:pop .3s ease}
+.file:hover{background:var(--d-hov)}
+.file .hd{display:flex;align-items:center;gap:10px;height:44px;padding-left:10px}
+.file .nm{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .th{background:var(--d-surf);border-radius:8px;margin:0 8px;height:120px;display:grid;place-items:center;overflow:hidden}
+.file .ft{display:flex;align-items:center;gap:8px;padding:10px 12px 0;font-size:12px;color:var(--d-soft)}
+.file .ft .me{width:22px;height:22px;border-radius:50%;background:#7b5cd6;color:#fff;display:grid;place-items:center;font-size:11px}
+.more{background:none;border:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--d-ink);flex:none}
+.more:hover{background:rgba(0,0,0,.08)}
+.empty{text-align:center;color:var(--d-soft);padding:40px 16px}
+.empty .big{width:72px;height:72px;margin:0 auto 10px;color:var(--d-line)}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.fold,.file{animation:none}}
+.menu{position:absolute;z-index:5;background:var(--d-surf);color:var(--d-ink);border-radius:8px;box-shadow:0 2px 6px 2px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.3);padding:8px 0;min-width:280px;display:none;font:14px Roboto,sans-serif}
+.menu.open{display:block}
+.menu button{display:flex;align-items:center;gap:16px;width:100%;background:none;border:0;text-align:left;padding:0 16px;height:40px}
+.menu button:hover,.menu button:focus-visible{background:var(--d-hov);outline:0}
+.menu button .k{margin-left:auto;color:var(--d-soft)}
+.menu hr{border:0;border-top:1px solid var(--d-line);margin:8px 0}
+.upl{position:absolute;right:20px;bottom:20px;width:320px;max-width:calc(100% - 40px);background:var(--d-surf);border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.25);display:none;overflow:hidden;z-index:6}
+.upl.open{display:block}.upl .h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--d-tile);font-weight:500;font-size:15px}
+.upl .r{display:flex;align-items:center;gap:12px;padding:14px 16px}.upl .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ring{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--d-blue) var(--p,0%),var(--d-line) 0);flex:none}
+.ring.ok{background:#188038;display:grid;place-items:center;color:#fff;font-size:13px}
+/* panel de misión */
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:18px;align-self:start;box-shadow:6px 6px 0 var(--ink)}
+.mnum{font-family:"Baloo 2";font-weight:800;color:var(--red);font-size:16px}
+.panel h3{font-size:24px;margin-top:2px}.panel ol{padding-left:1.2em;margin:.4em 0}.panel li{margin:.25em 0}
+.check{list-style:none;padding:0;margin:10px 0}.check li{display:flex;gap:8px;align-items:center;font-weight:700}
+.check li::before{content:"";width:18px;height:18px;border:2px solid var(--ink);border-radius:5px;flex:none}
+.check li.ok::before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 3px var(--card)}
+.hint{background:var(--hl);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:12px;padding:10px 18px;font-weight:800;min-height:44px}
+.btn.ghost{background:none;color:var(--ink);border:2px solid var(--ink)}
+.small{font-size:14px;color:var(--soft)}
+/* diálogos estilo Drive */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.dlg{font:14px/1.45 Roboto,Arial,sans-serif;background:var(--d-surf);color:var(--d-ink);border-radius:8px;box-shadow:0 4px 24px rgba(0,0,0,.35);padding:24px;width:min(500px,100%);max-height:90vh;overflow:auto}
+.dlg h3{font:400 22px/1.3 Roboto,sans-serif;margin:0 0 16px}
+.dlg .lab{font-weight:500;font-size:16px;margin:18px 0 8px}
+.dlg input,.dlg select{width:100%;font:16px Roboto,sans-serif;padding:12px 14px;border:1px solid var(--d-line);border-radius:4px;background:var(--d-surf);color:var(--d-ink);min-height:48px}
+.dlg input:focus,.dlg select:focus{outline:2px solid var(--d-blue);border-color:transparent}
+.dlg .muted{color:var(--d-soft);font-size:13px}
+.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:20px;flex-wrap:wrap}
+.tbtn{background:none;border:0;color:var(--d-blue);font:500 14px Roboto,sans-serif;padding:0 14px;height:40px;border-radius:999px}
+.tbtn:hover{background:var(--d-tile)}
+.pbtn{background:var(--d-blue);color:light-dark(#fff,#062e6f);border:0;font:500 14px Roboto,sans-serif;padding:0 24px;height:40px;border-radius:999px}
+.obtn{background:none;border:1px solid var(--d-line);color:var(--d-blue);font:500 14px Roboto,sans-serif;padding:0 18px;height:40px;border-radius:999px;margin-right:auto}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px}
+.people{list-style:none;padding:0;margin:0}.people li{display:flex;align-items:center;gap:12px;padding:8px 0}
+.people .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:500;flex:none}
+.people .who{flex:1;overflow:hidden;text-overflow:ellipsis}.people .rl{color:var(--d-soft)}
+.gen{display:flex;gap:12px;align-items:center}.gen .lk{width:36px;height:36px;border-radius:50%;background:var(--d-tile);display:grid;place-items:center}
+.smsg{min-height:1.4em;font-size:14px;margin-top:8px}.smsg.good{color:#188038}.smsg.bad{color:#d93025}
+.pick{border:1px solid var(--d-line);border-radius:8px;overflow:hidden;margin-top:8px}
+.pick button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--d-line);padding:10px 14px;text-align:left;min-height:48px}
+.pick button:last-child{border-bottom:0}.pick button:hover{background:var(--d-tile)}
+.mini{border:1px solid var(--d-line);border-radius:8px;overflow:hidden;margin:0 0 14px}.mini .tp{display:flex;align-items:center;gap:10px;padding:10px 12px;font-weight:500;border-bottom:1px solid var(--d-line)}
+.mini .pg{padding:16px;background:var(--d-tile)}
+.toast{position:fixed;left:24px;bottom:24px;background:#303030;color:#f2f2f2;font:14px Roboto,sans-serif;padding:14px 20px;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.3);display:none;z-index:30;max-width:calc(100vw - 48px)}
+.toast.open{display:block}
+/* push de apps */
+.push{position:fixed;top:16px;right:16px;width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--d-surf);color:var(--d-ink);font:14px/1.45 Roboto,Arial,sans-serif;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.3);padding:18px;z-index:25;transform:translateY(calc(-100% - 40px));transition:transform .45s cubic-bezier(.2,.9,.3,1.2);visibility:hidden}
+.push.open{transform:none;visibility:visible}
+.push .muted{color:var(--d-soft);font-size:13px}
+.ph{display:flex;gap:12px;align-items:flex-start}.ph b{font-size:16px;font-weight:500}
+.bell{width:40px;height:40px;border-radius:50%;background:var(--d-sel);display:grid;place-items:center;flex:none;font-size:20px}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.pa{background:var(--d-tile);border-radius:12px;padding:12px;border-top:5px solid var(--c)}
+.pa .t{display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px;margin-bottom:4px}.pa p{margin:0;font-size:13px}.pa .ex{color:var(--d-soft);margin-top:4px}
+@media(prefers-reduced-motion:reduce){.push{transition:none}}
+@media(max-width:480px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+/* capibara */
+.stage{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:center;margin-top:12px}
+.capy svg{width:100%;height:auto;display:block}
+.capy.hop{animation:hop .5s ease}.capy.shake{animation:shake .45s ease}
+@keyframes hop{30%{transform:translateY(-18px)}60%{transform:translateY(0)}80%{transform:translateY(-6px)}}
+@keyframes shake{20%,60%{transform:rotate(-4deg)}40%,80%{transform:rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.capy.hop,.capy.shake{animation:none}}
+.who{font-family:"Baloo 2";font-weight:800;color:var(--red);font-size:16px}
+.bubble{position:relative;background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:18px 20px;font-size:19px;line-height:1.45;box-shadow:5px 5px 0 var(--ink);margin-top:4px;min-height:90px}
+.bubble::before{content:"";position:absolute;left:-17px;top:34px;border:14px solid transparent;border-right-color:var(--ink);border-left:0}
+.bubble::after{content:"";position:absolute;left:-11px;top:37px;border:11px solid transparent;border-right-color:var(--card);border-left:0}
+.bubble .n{display:block;font-size:14px;color:var(--soft);font-weight:800;margin-bottom:4px}
+.copts{display:grid;gap:10px;margin-top:18px}
+.copts button{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:12px 16px;text-align:left;font-weight:700;min-height:48px;display:flex;gap:12px;align-items:center}
+.copts button b{width:30px;height:30px;border-radius:50%;background:var(--sun);color:#1b2240;display:grid;place-items:center;flex:none}
+.copts button:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}
+.copts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.copts button.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--card))}
+.copts button:disabled{cursor:default}
+.cnav{margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dotsq{display:flex;gap:6px}.dotsq i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink)}.dotsq i.y{background:var(--ok);border-color:var(--ok)}.dotsq i.n{background:var(--red);border-color:var(--red)}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}.capy{max-width:200px;margin:0 auto}.bubble::before,.bubble::after{left:50%;top:-17px;transform:translateX(-50%) rotate(90deg)}.bubble::after{top:-11px}}
+/* secciones */
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:16px}
+.app{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:18px}
+.app h3{display:flex;gap:10px;align-items:center}.app p{margin:.3em 0 0;font-size:16px}.app .ex{color:var(--soft);font-size:15px;margin-top:8px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:16px}
+.rule{border-top:4px solid var(--red);padding-top:12px}.rule h3{font-size:20px}.rule p{margin:0;font-size:16px}
+.alt{background:var(--sun)}
+.q{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:18px;margin-top:14px}
+.q .opts{display:grid;gap:8px;margin-top:8px}.q .opts button{background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 14px;text-align:left;min-height:44px}
+.q .opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.q .opts button.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.q .fb{margin-top:8px;font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.steps ol{margin:.3em 0 0;padding-left:1.2em}
+.score{font-family:"Baloo 2";font-size:28px;font-weight:800;margin-top:16px}
+@media(max-width:1000px){.sim{grid-template-columns:minmax(0,1fr)}.panel{order:-1}}
+@media(max-width:700px){.body{grid-template-columns:minmax(0,1fr)}.side{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 12px}.new{margin:4px 8px 8px 0}.nav{display:flex;flex-wrap:wrap;gap:2px}.nav li.hide,.store,.nav .gap{display:none}.nav button{width:auto;padding:0 12px}.main{margin:0 8px 8px}.brand{width:auto}.brand b{display:none}.chrome .url{display:none}.srch{font-size:14px;height:40px}.addrow{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Layout: la interfaz manda, todo lo demás tranquilo a la derecha ===== */
+.tb{background:var(--sun);padding:12px max(2vw,14px);display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
+.tb h1{font-size:26px;margin:0;color:#1b2240}.tb p{margin:0;font-size:15px;flex:1 1 280px;color:#1b2240}
+.tb .prog{margin:0}.tb .chip{font-size:12px;padding:2px 10px;border-width:1.5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;padding:16px max(2vw,12px);max-width:1680px;margin:0 auto;align-items:start}
+.layout .win{min-height:calc(100vh - 110px)}
+.rail{display:grid;gap:12px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:2px 4px 8px 2px;font-size:15px}
+.panel{border:1px solid var(--line);box-shadow:none;border-radius:14px;padding:16px}
+.panel h3{font-size:20px}.panel .mnum{font-size:14px}.panel .hint{font-size:14px}.panel .btn{font-size:14px;min-height:40px;padding:8px 14px}
+.check li{font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ct{font-family:"Baloo 2";font-weight:800;font-size:18px;margin-bottom:6px}
+.rail .stage{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:start;margin:0}
+.rail .capy{width:84px;grid-row:1/3;margin:0}.rail .who{font-size:13px}
+.rail .bubble{font-size:15px;padding:10px 12px;border:1px solid var(--line);box-shadow:none;border-radius:14px;min-height:0;margin-top:2px}
+.rail .bubble::before{transform:none;left:-9px;top:14px;border-width:8px;border-right-color:var(--line)}
+.rail .bubble::after{transform:none;left:-7px;top:15px;border-width:7px}
+.rail .bubble .n{font-size:12px}
+.rail .copts{grid-column:1/-1;gap:6px;margin-top:10px}
+.rail .copts button{font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px}
+.rail .copts button b{width:24px;height:24px;font-size:12px}
+.rail .copts button:hover:not(:disabled){transform:none;box-shadow:none;border-color:var(--ink)}
+.rail .cnav{grid-column:1/-1;margin-top:10px}.rail .cnav .btn{font-size:14px;min-height:40px;padding:8px 14px}
+.rail .dotsq i{width:10px;height:10px;border-width:1.5px}
+.rail .talk{display:contents}
+.rail .talk>.who,.rail .talk>.bubble{grid-column:2}
+.rail details summary{cursor:pointer;font-weight:800;min-height:28px;list-style-position:inside}
+.rail .rules,.rail .steps{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
+.rail .rule{border-top:2px solid var(--red);padding-top:8px}.rail .rule h3,.rail .steps h3{font-size:16px;margin-bottom:2px}.rail .rule p,.rail .steps li{font-size:14px}
+@media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}.rail{position:static;max-height:none;overflow:visible}.layout .win{min-height:560px}}
+</style>
+</head>
+<body>
+<header class="tb">
+  <h1>Misión Drive</h1>
+  <p>Entrena en este <b>simulador</b> antes de usar el Drive de verdad. Sigue las misiones del panel de guía.</p>
+  <div class="prog" id="prog"></div>
+</header>
+<main class="layout">
+  <div class="win" aria-label="Simulador de Drive">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">drive.google.com/drive/my-drive</span><span class="tag">Simulador</span></div>
+    <div class="top">
+      <div class="brand"><span class="sq" data-ic="drive"></span><b>Drive</b></div>
+      <div class="srch"><span data-ic="search"></span>Buscar en Drive</div>
+      <div class="ava" title="Tu cuenta">T</div>
+    </div>
+    <div class="body">
+      <aside class="side">
+        <button class="new" id="newBtn" aria-haspopup="true" aria-expanded="false"><span data-ic="plus"></span>Nuevo</button>
+        <div class="menu" id="newMenu" role="menu">
+          <button data-a="folder"><span data-ic="folderadd"></span>Nueva carpeta</button>
+          <hr>
+          <button data-a="upload"><span data-ic="upload"></span>Subir archivo</button>
+          <button data-a="upfolder"><span data-ic="upfolder"></span>Subir carpeta</button>
+          <hr>
+          <button data-a="doc"><span data-ic="doc"></span>Documentos de Google<span class="k">›</span></button>
+          <button data-a="sheet"><span data-ic="sheet"></span>Hojas de cálculo de Google<span class="k">›</span></button>
+          <button data-a="slide"><span data-ic="slide"></span>Presentaciones de Google<span class="k">›</span></button>
+          <button data-a="form"><span data-ic="form"></span>Formularios de Google<span class="k">›</span></button>
+        </div>
+        <ul class="nav">
+          <li class="hide"><button data-t="La página principal te sugiere archivos que usaste hace poco."><span data-ic="home"></span>Página principal</button></li>
+          <li><button class="on" id="navMy"><span data-ic="drive"></span>Mi unidad</button></li>
+          <li class="hide"><button data-t="Aquí aparecen las computadoras que sincronizan archivos con Drive."><span data-ic="pc"></span>Computadoras</button></li>
+          <li class="gap"></li>
+          <li><button data-t="Aquí aparece lo que otras personas comparten contigo."><span data-ic="people"></span>Compartidos conmigo</button></li>
+          <li class="hide"><button data-t="Recientes muestra lo último que abriste o cambiaste."><span data-ic="clock"></span>Recientes</button></li>
+          <li class="hide"><button data-t="Marca con una estrella lo importante y lo encuentras aquí."><span data-ic="star"></span>Destacados</button></li>
+          <li class="gap"></li>
+          <li><button data-t="Lo que eliminas va a la Papelera y queda ahí 30 días antes de borrarse para siempre."><span data-ic="trash"></span>Papelera</button></li>
+          <li class="hide"><button data-t="Tu espacio es limitado: borra lo que no necesitas."><span data-ic="cloud"></span>Almacenamiento</button></li>
+        </ul>
+        <div class="store"><div class="b"><i></i></div>2,1 GB de 15 GB usados</div>
+      </aside>
+      <div class="main">
+        <div class="crumb" id="crumb"></div>
+        <div class="filters"><span>Tipo ▾</span><span>Personas ▾</span><span>Modificado ▾</span></div>
+        <div id="grid"></div>
+        <div class="menu" id="itemMenu" role="menu">
+          <button data-i="open"><span data-ic="open"></span>Abrir</button>
+          <hr>
+          <button data-i="share"><span data-ic="share"></span>Compartir</button>
+          <button data-i="rename"><span data-ic="edit"></span>Cambiar nombre</button>
+          <hr>
+          <button data-i="del"><span data-ic="trash"></span>Mover a la papelera</button>
+        </div>
+      </div>
+    </div>
+    <div class="upl" id="upl"><div class="h"><span id="uplT">Subiendo 1 elemento</span><button class="more" id="uplX" aria-label="Cerrar">✕</button></div><div class="r"><span data-ic="img" id="uplI"></span><span id="uplN"></span><i class="ring" id="uplR"></i></div></div>
+  </div>
+  <aside class="rail">
+    <div class="panel" id="panel" aria-live="polite"></div>
+    <div class="card capcard">
+      <div class="ct">Desafío final</div>
+      <div class="stage" id="capi">
+    <div class="capy" id="capy" aria-hidden="true"><svg viewBox="0 0 260 250">
+      <ellipse cx="130" cy="238" rx="100" ry="9" fill="rgba(0,0,0,.12)"/>
+      <ellipse cx="130" cy="200" rx="102" ry="42" fill="#94623a"/>
+      <ellipse cx="92" cy="232" rx="20" ry="9" fill="#7a4f2c"/><ellipse cx="168" cy="232" rx="20" ry="9" fill="#7a4f2c"/>
+      <circle cx="70" cy="56" r="15" fill="#80532f"/><circle cx="190" cy="56" r="15" fill="#80532f"/>
+      <circle cx="70" cy="56" r="7" fill="#5e3b1f"/><circle cx="190" cy="56" r="7" fill="#5e3b1f"/>
+      <rect x="52" y="44" width="156" height="150" rx="62" fill="#b07b47"/>
+      <path d="M70 70 Q130 52 190 70" stroke="#c99464" stroke-width="6" fill="none" stroke-linecap="round" opacity=".6"/>
+      <g id="eyeO"><ellipse cx="100" cy="98" rx="7" ry="8.5" fill="#2b1a0e"/><ellipse cx="160" cy="98" rx="7" ry="8.5" fill="#2b1a0e"/><circle cx="102.5" cy="95" r="2.2" fill="#fff"/><circle cx="162.5" cy="95" r="2.2" fill="#fff"/></g>
+      <g id="eyeH" style="display:none" stroke="#2b1a0e" stroke-width="4" fill="none" stroke-linecap="round"><path d="M92 100 Q100 90 108 100"/><path d="M152 100 Q160 90 168 100"/></g>
+      <g id="brow" style="display:none" stroke="#5e3b1f" stroke-width="4" stroke-linecap="round"><path d="M90 86 L107 80"/><path d="M170 86 L153 80"/></g>
+      <circle cx="80" cy="126" r="10" fill="#e8907a" opacity=".45"/><circle cx="180" cy="126" r="10" fill="#e8907a" opacity=".45"/>
+      <rect x="84" y="112" width="92" height="62" rx="30" fill="#8a5a33"/>
+      <ellipse cx="114" cy="128" rx="6.5" ry="4.5" fill="#2b1a0e"/><ellipse cx="146" cy="128" rx="6.5" ry="4.5" fill="#2b1a0e"/>
+      <path id="mouth" d="M114 152 Q130 160 146 152" stroke="#2b1a0e" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="130" cy="30" r="21" fill="#ff8c1a"/><circle cx="123" cy="23" r="5" fill="#ffb15e" opacity=".8"/>
+      <ellipse cx="141" cy="10" rx="10" ry="5" fill="#3f9a3a" transform="rotate(-25 141 10)"/>
+    </svg></div>
+    <div class="talk">
+      <div class="who">Capi, la capibara</div>
+      <div class="bubble" id="bub" aria-live="polite"></div>
+      <div class="copts" id="copts"></div>
+      <div class="cnav" id="cnav"></div>
+    </div>
+  </div>
+    </div>
+    <details class="card"><summary>Reglas de oro para compartir</summary><div class="rules">
+    <div class="rule"><h3>Comparte con quien conoces</h3><p>Agrega solo a tus compañeros, compañeras y docentes. Si alguien desconocido te pide acceso, no se lo des y avísale a un adulto.</p></div>
+    <div class="rule"><h3>Elige el permiso justo</h3><p><b>Lector</b> solo mira. <b>Comentador</b> deja comentarios. <b>Editor</b> puede cambiar y borrar. Da "Editor" solo a tu equipo de trabajo.</p></div>
+    <div class="rule"><h3>Cuidado con el enlace público</h3><p>"Cualquier persona que tenga el enlace" deja entrar a quien lo reciba, aunque no lo conozcas. Para trabajos de clase, deja el acceso en <b>Restringido</b>.</p></div>
+    <div class="rule"><h3>Tus datos son tuyos</h3><p>No subas fotos de otras personas sin su permiso ni archivos con tu dirección, contraseñas o teléfono.</p></div>
+  </div></details>
+    <details class="card"><summary>Ahora, en el Drive de verdad</summary><div class="steps">
+    <div><h3>Entra</h3><ol><li>Abre el navegador y entra a drive.google.com.</li><li>Inicia sesión con la cuenta que te dio tu escuela.</li><li>Verás "Mi unidad": ese es tu espacio.</li></ol></div>
+    <div><h3>Organiza</h3><ol><li>Nuevo → Nueva carpeta.</li><li>Escribe un nombre claro, como "Ciencias 6.º".</li><li>Entra a la carpeta y usa Nuevo → Subir archivo, o arrastra los archivos dentro.</li></ol></div>
+    <div><h3>Comparte</h3><ol><li>Haz clic en ⋮ al lado de la carpeta → Compartir.</li><li>Escribe el correo de tu compañero o docente.</li><li>Elige Lector, Comentador o Editor y presiona Enviar.</li></ol></div>
+  </div>
+  <p class="small" style="margin-top:18px">Los nombres de los botones pueden cambiar un poco según la versión de Drive o si usas tablet. Si no encuentras algo, busca el botón "+ Nuevo" o el menú ⋮.</p></details>
+  </aside>
+</main>
+<div class="modal" id="modal"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="push" id="push" role="dialog" aria-label="Las apps de Drive">
+  <div class="ph"><span class="bell">🔔</span><div><b>Antes de crear: conoce las apps de Drive</b><div class="muted">Las abres desde + Nuevo, sin instalar nada. Se guardan solas mientras trabajas.</div></div></div>
+  <div class="pgrid" id="pgrid"></div>
+  <div class="row" style="margin-top:12px"><button class="pbtn" id="pushOk">¡Listo, a crear!</button></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={
+ plus:'<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>',
+ search:'<path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>',
+ home:'<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>',
+ drive:'<path d="M20 6H4a2 2 0 00-2 2v8a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2zm0 10H4v-3h16v3zm-3-1.5a1 1 0 100-2 1 1 0 000 2z"/>',
+ pc:'<path d="M20 18c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/>',
+ people:'<path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
+ clock:'<path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>',
+ star:'<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>',
+ trash:'<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
+ cloud:'<path d="M19.35 10.04A7.49 7.49 0 0012 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 000 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>',
+ folder:'<path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/>',
+ folderadd:'<path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z"/>',
+ upload:'<path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 15.01l1.41 1.41L11 14.84V19h2v-4.16l1.59 1.59L16 15.01 12.01 11z"/>',
+ upfolder:'<path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-8 3l4 4h-3v4h-2v-4H8l4-4z"/>',
+ open:'<path d="M19 19H5V5h7V3H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>',
+ share:'<path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>',
+ edit:'<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',
+ lock:'<path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6a3.1 3.1 0 016.2 0v2z"/>',
+ dots:'<path d="M12 8a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z"/>',
+ link:'<path d="M3.9 12A3.1 3.1 0 017 8.9h4V7H7a5 5 0 000 10h4v-1.9H7A3.1 3.1 0 013.9 12zM8 13h8v-2H8v2zm9-6h-4v1.9h4a3.1 3.1 0 010 6.2h-4V17h4a5 5 0 000-10z"/>',
+ doc:'<rect x="4" y="2" width="16" height="20" rx="2" fill="#4285f4"/><path fill="#fff" d="M8 8h8v1.5H8zm0 3.5h8V13H8zM8 15h5v1.5H8z"/>',
+ sheet:'<rect x="4" y="2" width="16" height="20" rx="2" fill="#0f9d58"/><path fill="#fff" d="M7 8h10v9H7zm1.5 1.5v2h3v-2zm4.5 0v2h2.5v-2zm-4.5 3.5v2.5h3V13zm4.5 0v2.5h2.5V13z"/>',
+ slide:'<rect x="4" y="2" width="16" height="20" rx="2" fill="#f4b400"/><rect x="7" y="9" width="10" height="7" rx="1" fill="none" stroke="#fff" stroke-width="1.6"/>',
+ form:'<rect x="4" y="2" width="16" height="20" rx="2" fill="#7248b9"/><circle cx="8.5" cy="9" r="1.1" fill="#fff"/><circle cx="8.5" cy="12.5" r="1.1" fill="#fff"/><circle cx="8.5" cy="16" r="1.1" fill="#fff"/><path fill="#fff" d="M11 8.3h5.5v1.4H11zm0 3.5h5.5v1.4H11zm0 3.5h5.5v1.4H11z"/>',
+ img:'<rect x="3" y="3" width="18" height="18" rx="2" fill="#ea4335"/><path fill="#fff" d="M6 17l3.5-4.5 2.5 3 3.5-4.5L19 17z"/><circle cx="9" cy="8.5" r="1.5" fill="#fff"/>',
+ pdf:'<rect x="3" y="3" width="18" height="18" rx="2" fill="#ea4335"/><text x="12" y="15.5" fill="#fff" font-size="7" font-weight="700" text-anchor="middle" font-family="Arial">PDF</text>'
+};
+const ic=(n,sz)=>`<svg class="i" viewBox="0 0 24 24" ${sz?`style="width:${sz}px;height:${sz}px"`:''} aria-hidden="true">${P[n]}</svg>`;
+const paint=root=>root.querySelectorAll('[data-ic]').forEach(e=>{e.outerHTML=ic(e.dataset.ic)});
+paint(document);
+const KINDS={
+  folder:{lab:'Carpeta'},
+  doc:{lab:'Documento',app:'Documentos de Google',col:'#4285f4',def:'Documento sin título',what:'Para escribir: informes, cuentos, resúmenes. Puedes agregar imágenes, tablas y comentarios.',ex:'Ej.: el informe sobre los volcanes.'},
+  sheet:{lab:'Hoja de cálculo',app:'Hojas de cálculo de Google',col:'#0f9d58',def:'Hoja de cálculo sin título',what:'Para tablas y números: calcula sumas y promedios y crea gráficos.',ex:'Ej.: registrar cuánto llueve cada día del mes.'},
+  slide:{lab:'Presentación',app:'Presentaciones de Google',col:'#f4b400',def:'Presentación sin título',what:'Para mostrar ideas en diapositivas con títulos, imágenes y poco texto.',ex:'Ej.: exponer tu investigación frente a la clase.'},
+  form:{lab:'Formulario',app:'Formularios de Google',col:'#7248b9',def:'Formulario sin título',what:'Para hacer encuestas y preguntas; las respuestas se juntan solas.',ex:'Ej.: votar el destino del paseo de fin de año.'},
+  img:{lab:'Imagen'},pdf:{lab:'PDF'}
+};
+const FILES=[{n:'foto_volcan.jpg',k:'img',s:'2,1 MB'},{n:'dibujo_planetas.png',k:'img',s:'850 KB'},{n:'guia_ciencias.pdf',k:'pdf',s:'1,4 MB'}];
+let uid=1;
+const S={items:[{id:uid++,name:'Bienvenida a Drive.pdf',kind:'pdf',parent:null,share:[]}],cur:null,menuFor:null,made:{doc:0,sheet:0,slide:0},score:{}};
+const MISS=[
+ {c:'Crear carpeta',t:'Crea tu primera carpeta',steps:['Presiona el botón <b>+ Nuevo</b> (arriba a la izquierda).','Elige <b>Nueva carpeta</b>.','Escribe un nombre (por ejemplo, Ciencias) y presiona <b>Crear</b>.'],hint:'Las carpetas son como los cajones de tu mochila: separan los trabajos por materia.',ok:()=>S.items.some(i=>i.kind==='folder')},
+ {c:'Subir archivo',t:'Sube un archivo a tu carpeta',steps:['Haz clic en tu carpeta para <b>entrar</b>.','Presiona <b>+ Nuevo</b> → <b>Subir archivo</b>.','Elige un archivo de "tu computadora".'],hint:'Fíjate en el título: si dice solo "Mi unidad", todavía no entraste a la carpeta. En el Drive real también puedes arrastrar archivos a la ventana.',ok:()=>S.items.some(i=>i.up&&i.parent!==null)},
+ {c:'Compartir',t:'Comparte la carpeta con tu equipo',steps:['Vuelve a <b>Mi unidad</b> (menú de la izquierda).','Toca los tres puntos <b>⋮</b> de tu carpeta → <b>Compartir</b>.','Agrega a <b>sofi@escuela.edu.uy</b> como <b>Editor</b> y presiona <b>Enviar</b>.'],hint:'Si la agregas como Lector, Sofi podrá mirar pero no trabajar con ustedes.',ok:()=>S.items.some(i=>i.kind==='folder'&&i.share.some(p=>p.r==='Editor'))},
+ {c:'Usar las apps',t:'Crea archivos con las apps de Drive',steps:['Desde <b>+ Nuevo</b>, crea uno de cada uno:'],list:true,hint:'Mejor si los creas dentro de tu carpeta: así todo tu equipo los ve.',ok:()=>S.made.doc&&S.made.sheet&&S.made.slide}
+];
+const curMission=()=>MISS.findIndex(m=>!m.ok());
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('open');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('open'),3000)}
+function closeMenus(){$('#newMenu').classList.remove('open');$('#itemMenu').classList.remove('open');$('#newBtn').setAttribute('aria-expanded','false')}
+function openModal(html,focusSel){$('#dlg').innerHTML=html;paint($('#dlg'));$('#modal').classList.add('open');const f=$('#dlg').querySelector(focusSel||'input,button');f&&f.focus()}
+function closeModal(){$('#modal').classList.remove('open')}
+
+function thumb(k){
+  if(k==='doc')return '<div style="width:70%;padding:10px 0">'+[60,95,90,80].map((w,i)=>`<div style="height:${i?6:9}px;width:${w}%;background:${i?'#dadce0':'#4285f4'};border-radius:3px;margin:6px 0"></div>`).join('')+'</div>';
+  if(k==='sheet')return '<div style="display:grid;grid-template-columns:repeat(4,28px);gap:1px;background:#dadce0;border:1px solid #dadce0">'+Array(16).fill(0).map((_,i)=>`<i style="height:14px;background:${i<4?'#e6f4ea':'#fff'}"></i>`).join('')+'</div>';
+  if(k==='slide')return '<div style="width:70%;aspect-ratio:16/9;border:1px solid #dadce0;border-radius:4px;display:grid;place-items:center;background:#fff"><div style="width:60%;height:8px;background:#f4b400;border-radius:3px"></div></div>';
+  if(k==='form')return '<div style="width:60%;border-top:6px solid #7248b9;background:#fff;border-radius:4px;padding:8px;box-shadow:0 1px 2px #0002"><div style="height:7px;width:70%;background:#dadce0;border-radius:3px"></div><div style="height:7px;width:40%;background:#dadce0;border-radius:3px;margin-top:6px"></div></div>';
+  if(k==='img')return '<svg viewBox="0 0 120 80" style="width:100%;height:100%"><rect width="120" height="80" fill="#9fd3f0"/><path d="M0 80 45 25 70 55 85 40 120 80z" fill="#6d4c41"/><path d="M38 34 45 25 52 34z" fill="#ff7043"/><circle cx="98" cy="18" r="8" fill="#ffd54f"/></svg>';
+  return `<div style="opacity:.8">${ic('pdf',48)}</div>`;
+}
+function render(){
+  const here=S.items.filter(i=>i.parent===S.cur);
+  const f=S.items.find(i=>i.id===S.cur);
+  $('#crumb').innerHTML=f?`<button data-go="root">Mi unidad</button><span class="sep">›</span><span class="last">${esc(f.name)} ▾</span>`:`<span class="last">Mi unidad ▾</span>`;
+  $('#navMy').classList.toggle('on',S.cur===null);
+  const folds=here.filter(i=>i.kind==='folder'),files=here.filter(i=>i.kind!=='folder');
+  const mb=i=>`<button class="more" data-m="${i.id}" aria-label="Más acciones para ${esc(i.name)}">${ic('dots')}</button>`;
+  const sh=i=>i.share.length?ic('people',16):'';
+  $('#grid').innerHTML=!here.length?`<div class="empty"><svg class="big" viewBox="0 0 24 24" fill="currentColor">${P.folder}</svg><div style="font-size:18px;color:var(--d-ink)">Suelta archivos aquí</div><div>o usa el botón "Nuevo"</div></div>`:
+   (folds.length?`<div class="sec">Carpetas</div><div class="fgrid">${folds.map(i=>`<div class="fold" data-id="${i.id}" tabindex="0" role="button" aria-label="Abrir carpeta ${esc(i.name)}">${ic('folder')}<span class="nm">${esc(i.name)}</span>${sh(i)}${mb(i)}</div>`).join('')}</div>`:'')+
+   (files.length?`<div class="sec">Archivos</div><div class="files">${files.map(i=>`<div class="file" data-f="${i.id}"><div class="hd">${ic(i.kind)}<span class="nm">${esc(i.name)}</span>${mb(i)}</div><div class="th">${thumb(i.kind)}</div><div class="ft"><span class="me">T</span>${i.up?'Lo subiste':'Lo creaste'} · hoy</div></div>`).join('')}</div>`:'');
+  renderPanel();
+}
+function renderPanel(){
+  const c=curMission();
+  $('#prog').innerHTML=MISS.map((m,i)=>`<span class="chip ${m.ok()?'done':''}">${m.ok()?'✓':i+1} ${m.c}</span>`).join('')+`<span class="chip ${S.qdone?'done':''}">★ Desafío final</span>`;
+  if(c<0){$('#panel').innerHTML=`<div class="mnum">¡Misiones completas!</div><h3>Ya sabes usar Drive 🎉</h3><p>Creaste una carpeta, subiste un archivo, la compartiste y usaste las apps. Sigue explorando el simulador o baja al desafío final.</p><button class="btn" id="toQuiz">Ir al desafío final</button>`;return}
+  const m=MISS[c];
+  const list=m.list?`<ul class="check">${['doc','sheet','slide'].map(k=>`<li class="${S.made[k]?'ok':''}">${KINDS[k].lab}</li>`).join('')}</ul>`:'';
+  $('#panel').innerHTML=`<div class="mnum">Misión ${c+1} de ${MISS.length}</div><h3>${m.t}</h3><ol>${m.steps.map(s=>`<li>${s}</li>`).join('')}</ol>${list}<div class="hint">💡 ${m.hint}</div>${m.list?'<button class="btn ghost" id="seeApps" style="margin-top:12px">Ver las apps otra vez</button>':''}`;
+}
+function after(prev){render();if(prev>=0&&MISS[prev].ok())toast(`✓ ¡Misión ${prev+1} completada!`);if(curMission()===3&&!S.pushed){S.pushed=1;setTimeout(showPush,900)}}
+function showPush(){$('#push').classList.add('open');$('#pushOk').focus()}
+
+function askName(title,val,cb,ok){
+  openModal(`<h3>${title}</h3><form id="nf"><input id="nm" value="${esc(val)}" maxlength="40" autocomplete="off" aria-label="Nombre"><div class="row"><button type="button" class="tbtn" id="cx">Cancelar</button><button class="tbtn">${ok||'Crear'}</button></div></form>`,'#nm');
+  $('#nm').select();
+  $('#nf').onsubmit=e=>{e.preventDefault();const v=$('#nm').value.trim();if(!v){$('#nm').focus();return}closeModal();cb(v)};
+  $('#cx').onclick=closeModal;
+}
+function upload(f,prev){
+  const u=$('#upl'),r=$('#uplR');$('#uplN').textContent=f.n;$('#uplT').textContent='Subiendo 1 elemento';r.className='ring';r.textContent='';r.style.setProperty('--p','0%');
+  const old=$('#upl .r svg');old.outerHTML=ic(f.k);u.classList.add('open');let p=0;
+  const t=setInterval(()=>{p+=20;r.style.setProperty('--p',p+'%');if(p>=100){clearInterval(t);r.className='ring ok';r.textContent='✓';$('#uplT').textContent='1 subida completada';
+    S.items.push({id:uid++,name:f.n,kind:f.k,parent:S.cur,share:[],up:1});after(prev);
+    if(S.cur===null)toast('Se subió a "Mi unidad". Para la misión, entra primero a tu carpeta.')}},250);
+}
+function doAction(a){
+  const prev=curMission();closeMenus();
+  if(a==='folder'){askName('Nueva carpeta','Carpeta sin título',n=>{S.items.push({id:uid++,name:n,kind:'folder',parent:S.cur,share:[]});after(prev);if(S.cur===null&&prev===0)toast('Carpeta creada. Haz clic en ella para entrar.')});return}
+  if(a==='upfolder'){toast('"Subir carpeta" sube una carpeta entera de tu computadora. Para esta misión usa "Subir archivo".');return}
+  if(a==='upload'){
+    openModal(`<h3>Abrir</h3><div class="muted">Esta es la ventana de tu computadora para elegir archivos · Carpeta: Escritorio</div><div class="pick">${FILES.map((f,i)=>`<button data-f="${i}">${ic(f.k)}<span style="flex:1">${f.n}</span><span class="muted">${f.s}</span></button>`).join('')}</div><div class="row"><button class="tbtn" id="cx">Cancelar</button></div>`);
+    $('#cx').onclick=closeModal;
+    $('#dlg').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{closeModal();upload(FILES[b.dataset.f],prev)});
+    return}
+  const k=KINDS[a];
+  askName(`Nuevo: ${k.lab}`,k.def,n=>{
+    S.items.push({id:uid++,name:n,kind:a,parent:S.cur,share:[]});if(a in S.made)S.made[a]=1;
+    openModal(`<div class="mini"><div class="tp">${ic(a,28)}<span>${esc(n)}</span><span class="muted" style="margin-left:auto">Guardado en Drive</span></div><div class="pg">${preview(a)}</div></div><h3>Se abrió ${k.app}</h3><p>${k.what}</p><p class="muted">En el Drive real se abre en una pestaña nueva y todo se guarda solo.</p><div class="row"><button class="pbtn" id="cx">Volver a Drive</button></div>`);
+    $('#cx').onclick=()=>{closeModal();after(prev)};
+  });
+}
+function preview(a){
+  const pg='background:#fff;color:#1f1f1f;border-radius:4px;box-shadow:0 1px 3px #0003;padding:16px';
+  if(a==='doc')return `<div style="${pg}"><div style="height:12px;width:55%;background:#4285f4;border-radius:4px;margin-bottom:12px"></div>${[92,96,84,90].map(w=>`<div style="height:8px;width:${w}%;background:#dadce0;border-radius:4px;margin:8px 0"></div>`).join('')}</div>`;
+  if(a==='sheet')return `<table style="border-collapse:collapse;width:100%;font-size:13px;background:#fff;color:#1f1f1f">${[' ,A,B','1,Día,Lluvia (mm)','2,Lunes,4','3,Martes,0','4,Miércoles,12'].map((r,ri)=>'<tr>'+r.split(',').map((c,ci)=>`<td style="border:1px solid #dadce0;padding:4px 8px;${!ri||!ci?'background:#f1f3f4;color:#5f6368;text-align:center':''}">${c}</td>`).join('')+'</tr>').join('')}</table>`;
+  if(a==='slide')return `<div style="${pg};aspect-ratio:16/9;display:grid;place-items:center;font:500 22px Roboto">Mi investigación</div>`;
+  return `<div style="${pg};border-top:8px solid #7248b9"><b>¿A dónde vamos de paseo?</b><div style="margin-top:8px">◯ Playa<br>◯ Museo<br>◯ Parque</div></div>`;
+}
+const AVC=['#1a73e8','#e8710a','#188038','#a142f4','#d93025'];
+function share(it){
+  const prev=curMission();let last=null;
+  const D={Lector:'Puede ver, pero no cambiar nada.',Comentador:'Puede ver y dejar comentarios.',Editor:'Puede ver, cambiar, subir y borrar.'};
+  const draw=()=>{openModal(`<h3>Compartir "${esc(it.name)}"</h3><form id="sf"><div class="addrow"><input id="em" type="email" placeholder="Añadir personas y grupos" autocomplete="off" aria-label="Correo"><select id="rl" aria-label="Permiso"><option>Lector</option><option>Comentador</option><option>Editor</option></select></div><div class="muted" id="rdesc" style="margin-top:6px"></div><div class="smsg" id="smsg"></div><div class="row" style="margin-top:8px"><button class="pbtn">Enviar</button></div></form>
+    <div class="lab">Personas con acceso</div><ul class="people"><li><span class="av" style="background:#7b5cd6">T</span><span class="who">Tú<br><span class="muted">tu.cuenta@escuela.edu.uy</span></span><span class="rl">Propietario</span></li>${it.share.map((p,i)=>`<li><span class="av" style="background:${AVC[i%5]}">${esc(p.e[0].toUpperCase())}</span><span class="who">${esc(p.e)}</span><span class="rl">${p.r}</span></li>`).join('')}</ul>
+    <div class="lab">Acceso general</div><div class="gen"><span class="lk">${ic('lock')}</span><div><b>Restringido</b><br><span class="muted">Solo las personas con acceso pueden abrirlo con el enlace</span></div></div>
+    <div class="row"><button class="obtn" id="cl">${ic('link')} Copiar enlace</button><button class="pbtn" id="cx">Listo</button></div>`,'#em');
+    const upd=()=>$('#rdesc').textContent=D[$('#rl').value];$('#rl').onchange=upd;upd();
+    if(last){const m=$('#smsg');m.textContent=last[0];m.className='smsg '+last[1]}
+    $('#cx').onclick=()=>{closeModal();after(prev)};
+    $('#cl').onclick=()=>{const m=$('#smsg');m.textContent='Enlace copiado (en el simulador es de mentira). Como el acceso es Restringido, solo sirve a quien agregaste.';m.className='smsg good'};
+    $('#sf').onsubmit=e=>{e.preventDefault();const v=$('#em').value.trim().toLowerCase(),r=$('#rl').value;
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){const m=$('#smsg');m.textContent='Escribe un correo completo, con @.';m.className='smsg bad';return}
+      const ex=it.share.find(p=>p.e===v);ex?ex.r=r:it.share.push({e:v,r});
+      last=(r!=='Editor'&&v.startsWith('sofi'))?[`Sofi quedó como ${r}: podrá ${r==='Lector'?'mirar':'comentar'}, pero no subir cosas. Vuelve a agregarla como Editor.`,'bad']:[`✓ Compartido con ${v} como ${r}.`,'good'];
+      draw();render()};
+  };
+  draw();
+}
+
+$('#newBtn').onclick=e=>{e.stopPropagation();const m=$('#newMenu'),o=!m.classList.contains('open');closeMenus();if(o){m.style.left='8px';m.style.top='4px';m.classList.add('open');$('#newBtn').setAttribute('aria-expanded','true');m.querySelector('button').focus()}};
+$('#newMenu').onclick=e=>{const b=e.target.closest('[data-a]');if(b)doAction(b.dataset.a)};
+$('#grid').onclick=e=>{
+  const d=e.target.closest('[data-m]');
+  if(d){e.stopPropagation();const r=d.getBoundingClientRect(),p=$('.main').getBoundingClientRect(),m=$('#itemMenu');closeMenus();S.menuFor=+d.dataset.m;
+    m.style.top=(r.bottom-p.top+4)+'px';m.style.left=Math.max(8,Math.min(r.right-p.left-280,p.width-288))+'px';
+    const it=S.items.find(i=>i.id===S.menuFor);m.querySelector('[data-i=open]').style.display=it.kind==='folder'?'':'none';
+    m.classList.add('open');m.querySelector('button:not([style*="none"])').focus();return}
+  const fo=e.target.closest('.fold');if(fo){S.cur=+fo.dataset.id;closeMenus();render();return}
+  if(e.target.closest('.file'))toast('En el Drive real, este archivo se abriría con doble clic.');
+};
+$('#grid').onkeydown=e=>{const fo=e.target.closest('.fold');if(fo&&e.target===fo&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S.cur=+fo.dataset.id;render()}};
+$('#itemMenu').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const it=S.items.find(i=>i.id===S.menuFor);closeMenus();
+  if(b.dataset.i==='open'){S.cur=it.id;render()}
+  if(b.dataset.i==='share')share(it);
+  if(b.dataset.i==='rename')askName('Cambiar nombre',it.name,n=>{it.name=n;render()},'Aceptar');
+  if(b.dataset.i==='del'){const kill=id=>{S.items.filter(i=>i.parent===id).forEach(i=>kill(i.id));S.items=S.items.filter(i=>i.id!==id)};kill(it.id);render();toast('Se movió 1 elemento a la papelera.')}
+};
+$('#crumb').onclick=e=>{if(e.target.closest('[data-go]')){S.cur=null;render()}};
+$('#navMy').onclick=()=>{S.cur=null;render()};
+$('#uplX').onclick=()=>$('#upl').classList.remove('open');
+document.querySelectorAll('.nav [data-t]').forEach(b=>b.onclick=()=>toast(b.dataset.t));
+document.addEventListener('click',e=>{if(!e.target.closest('.menu'))closeMenus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();closeModal();$('#push').classList.remove('open')}});
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+$('#panel').onclick=e=>{if(e.target.id==='toQuiz')$('#capi').scrollIntoView({behavior:'smooth'});if(e.target.id==='seeApps')showPush()};
+
+$('#pgrid').innerHTML=['doc','sheet','slide','form'].map(k=>{const a=KINDS[k];return `<div class="pa" style="--c:${a.col}"><div class="t">${ic(k,22)} ${a.app.replace(' de Google','')}</div><p>${a.what}</p><p class="ex">${a.ex}</p></div>`}).join('');
+$('#pushOk').onclick=()=>{$('#push').classList.remove('open');$('#newBtn').focus()};
+
+const QUIZ=[
+ {q:'Quieres guardar todos tus trabajos de Matemática juntos. ¿Qué haces?',o:['Los subo sueltos a Mi unidad','Creo una carpeta "Matemática" y los guardo ahí','Los mando por correo a mí mismo'],a:1,f:'Las carpetas ordenan tu Drive, como los cajones de tu mochila.',yes:'¡Eso!',no:'Mmm, no.'},
+ {q:'Tu equipo tiene que agregar diapositivas a la presentación. ¿Qué permiso les das?',o:['Lector','Comentador','Editor'],a:2,f:'Solo el Editor puede cambiar el archivo. Lector y Comentador no pueden editar.',yes:'¡Bien ahí!',no:'Casi…'},
+ {q:'Necesitas hacer una tabla con las temperaturas de la semana y su promedio. ¿Qué app usas?',o:['Documentos','Hojas de cálculo','Formularios'],a:1,f:'Las Hojas de cálculo trabajan con números y pueden calcular el promedio solas.',yes:'¡Correcto!',no:'¡Uy, no!'},
+ {q:'Alguien que no conoces te pide acceso a tu carpeta. ¿Qué haces?',o:['Le doy acceso como Lector, total solo mira','No le doy acceso y aviso a un adulto','Le paso el enlace público'],a:1,f:'Comparte solo con personas que conoces. Ante la duda, consulta con un adulto.',yes:'¡Muy bien!',no:'¡Cuidado!'},
+ {q:'¿Qué botón usas para subir una foto desde la computadora?',o:['+ Nuevo → Subir archivo','Papelera','Compartidos conmigo'],a:0,f:'Con + Nuevo → Subir archivo eliges la foto. También puedes arrastrarla a la ventana.',yes:'¡Así se hace!',no:'No era esa.'},
+ {q:'¿Para qué sirve Formularios de Google?',o:['Para escribir un cuento largo','Para hacer encuestas y juntar respuestas','Para guardar fotos'],a:1,f:'Con Formularios haces preguntas y las respuestas se juntan automáticamente.',yes:'¡Exacto!',no:'Casi casi.'}
+];
+const Q={i:-1,res:[],ans:null};
+const L='ABC';
+function mood(m){const c=$('#capy');$('#eyeO').style.display=m==='happy'?'none':'';$('#eyeH').style.display=m==='happy'?'':'none';$('#brow').style.display=m==='sad'?'':'none';
+  $('#mouth').setAttribute('d',m==='happy'?'M110 148 Q130 170 150 148':m==='sad'?'M116 158 Q130 148 144 158':'M114 152 Q130 160 146 152');
+  c.classList.remove('hop','shake');void c.offsetWidth;if(m==='happy')c.classList.add('hop');if(m==='sad')c.classList.add('shake')}
+const dots=()=>`<span class="dotsq">${QUIZ.map((_,i)=>`<i class="${Q.res[i]===true?'y':Q.res[i]===false?'n':''}"></i>`).join('')}</span>`;
+function renderQuiz(){
+  const B=$('#bub'),O=$('#copts'),N=$('#cnav');
+  if(Q.i<0){mood('');B.innerHTML='¡Hola! Soy <b>Capi</b>, la capibara más tranquila de la nube. Te voy a hacer 6 preguntas sobre Drive. ¿Te animas?';O.innerHTML='';N.innerHTML='<button class="btn" id="cgo">¡Empezar!</button>';return}
+  if(Q.i>=QUIZ.length){const ok=Q.res.filter(Boolean).length;mood(ok>=4?'happy':'sad');
+    B.innerHTML=`<span class="n">Resultado</span>Acertaste <b>${ok} de ${QUIZ.length}</b>. ${ok===QUIZ.length?'¡Perfecto! Eres experta o experto en Drive. 🏆':ok>=4?'¡Muy bien! Ya puedes usar Drive con confianza.':'Vamos de nuevo con calma: repasa las reglas de oro y vuelve a intentarlo.'}`;
+    O.innerHTML='';N.innerHTML=dots()+'<button class="btn" id="cagain">Jugar de nuevo</button>';return}
+  const x=QUIZ[Q.i];
+  if(Q.ans===null){mood('');B.innerHTML=`<span class="n">Pregunta ${Q.i+1} de ${QUIZ.length}</span>${x.q}`}
+  else{const r=Q.ans===x.a;B.innerHTML=`<span class="n">Pregunta ${Q.i+1} de ${QUIZ.length}</span><b>${r?x.yes:x.no}</b> ${x.f}`}
+  O.innerHTML=x.o.map((o,j)=>{let c='';if(Q.ans!==null){if(j===x.a)c='right';else if(j===Q.ans)c='wrong'}return `<button data-o="${j}" class="${c}" ${Q.ans!==null?'disabled':''}><b>${L[j]}</b>${o}</button>`}).join('');
+  N.innerHTML=dots()+(Q.ans!==null?`<button class="btn" id="cnext">${Q.i+1<QUIZ.length?'Siguiente pregunta':'Ver mi resultado'}</button>`:'');
+}
+$('#copts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||Q.ans!==null)return;Q.ans=+b.dataset.o;const r=Q.ans===QUIZ[Q.i].a;Q.res[Q.i]=r;renderQuiz();mood(r?'happy':'sad');const n=$('#cnext');n&&n.focus()};
+$('#cnav').onclick=e=>{const id=e.target.id;
+  if(id==='cgo'||id==='cnext'){Q.i++;Q.ans=null;if(Q.i>=QUIZ.length){S.qdone=1;renderPanel()}renderQuiz();const f=$('#copts button')||$('#cagain');f&&f.focus()}
+  if(id==='cagain'){Q.i=0;Q.ans=null;Q.res=[];renderQuiz();$('#copts button').focus()}};
+render();renderQuiz();
+}
+</script>
+</body>
+</html>

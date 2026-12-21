@@ -1,0 +1,673 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Simulador de capturas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Sora:wght@600;700&display=swap">
+<style>
+/* Layout: pantalla simulada a la izquierda con teclado debajo; guía de pasos fija a la derecha (apilada en celular) */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --surface-2:#f5f7fa; --ink:#152030; --muted:#566377; --line:#d4dbe5;
+  --accent:#1d5fc2; --accent-ink:#ffffff; --accent-soft:#e2ebf9;
+  --cue:#e9a215; --cue-soft:#fff4d9; --ok:#1d8048; --ok-soft:#e1f3e8;
+  --f-display:'Sora','Segoe UI',system-ui,sans-serif;
+  --f-body:'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --f-win:'Segoe UI Variable','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e131a; --surface:#161d27; --surface-2:#1c2430; --ink:#e6ebf2; --muted:#9aa6b6; --line:#2a3441;
+  --accent:#6ea4ff; --accent-ink:#0a1322; --accent-soft:#1a2942;
+  --cue:#f3b84a; --cue-soft:#352a12; --ok:#55c98b; --ok-soft:#132c1e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e131a; --surface:#161d27; --surface-2:#1c2430; --ink:#e6ebf2; --muted:#9aa6b6; --line:#2a3441;
+  --accent:#6ea4ff; --accent-ink:#0a1322; --accent-soft:#1a2942;
+  --cue:#f3b84a; --cue-soft:#352a12; --ok:#55c98b; --ok-soft:#132c1e; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+.page{max-width:1280px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:6px;max-width:68ch}
+.eyebrow{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+h1{margin:0;font-family:var(--f-display);font-size:clamp(1.55rem,3vw,2.25rem);line-height:1.15;text-wrap:balance}
+.lede{margin:0;color:var(--muted)}
+.layout{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) 350px;align-items:start}
+.sim{display:flex;flex-direction:column;gap:14px;min-width:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.stepbar{display:none;gap:10px;align-items:baseline;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.stepbar .pill{flex:none;font-size:.8rem;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:99px}
+
+.monitor{background:#15181d;border-radius:14px;padding:10px;box-shadow:0 18px 40px -18px rgba(10,20,40,.45)}
+#stage{position:relative;overflow:hidden;border-radius:5px;width:100%}
+#screen{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;overflow:hidden;font-family:var(--f-win);font-size:12px;color:#1b1b1b;user-select:none;-webkit-user-select:none}
+
+.kbd-area{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.combo{min-height:36px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.9rem}
+.combo:empty::before{content:"Las teclas que toques aparecen acá";font-family:var(--f-body);color:var(--muted)}
+.combo .plus{color:var(--muted)} .combo .wait{color:var(--muted);font-family:var(--f-body)}
+kbd{font-family:var(--f-mono);font-size:.85em;font-weight:700;background:var(--surface-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.keyrow{display:flex;flex-wrap:wrap;gap:10px 18px}
+.keygroup{display:flex;gap:8px;flex-wrap:wrap}
+.key{font-family:var(--f-mono);min-width:54px;height:48px;padding:0 14px;border:1px solid var(--line);border-bottom-width:4px;border-radius:9px;background:var(--surface-2);color:var(--ink);font-size:.92rem;font-weight:700;cursor:pointer;transition:transform .08s,background .15s}
+.key:hover{background:var(--accent-soft)}
+.key.held,.key.tap{transform:translateY(2px);border-bottom-width:2px}
+.key.held{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.key.cue{box-shadow:0 0 0 3px var(--cue);animation:ring 1.4s ease-in-out infinite}
+@keyframes ring{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--cue) 35%,transparent)}}
+.keynote{margin:0;font-size:.88rem;color:var(--muted);max-width:75ch}
+
+.guide{position:sticky;top:max(16px,env(safe-area-inset-top,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.tabs{display:grid;gap:6px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);cursor:pointer}
+.tab b{font-family:var(--f-mono);font-size:.9rem}
+.tab small{color:var(--muted);font-size:.84rem}
+.tab[aria-selected="true"]{border:2px solid var(--accent);padding:8px 11px;background:var(--accent-soft)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;border:1.5px solid var(--line);color:var(--muted);font-variant-numeric:tabular-nums}
+.steps li.now .num{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.steps li.done .num{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.st{margin:2px 0 0;font-weight:700}
+.steps li.done .st,.steps li:not(.now):not(.done) .st{font-weight:400;color:var(--muted)}
+.sd{margin:4px 0 0;font-size:.92rem;color:var(--muted)}
+.hint{margin:0;padding:10px 12px;border-radius:10px;background:var(--cue-soft);border:1px solid var(--cue);font-size:.94rem}
+.hint:empty{display:none}
+.done{padding:14px;border-radius:12px;background:var(--ok-soft);border:1px solid var(--ok);display:flex;flex-direction:column;gap:8px}
+.done p{margin:0;overflow-wrap:anywhere}
+.done-t{font-family:var(--f-display);font-weight:700;font-size:1.15rem;color:var(--ok)}
+.done-btns{display:flex;flex-wrap:wrap;gap:8px}
+.note{margin:0;padding-top:12px;border-top:1px solid var(--line);font-size:.88rem;color:var(--muted)}
+.guide-foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.switch{display:flex;gap:8px;align-items:center;font-size:.9rem;cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:var(--accent)}
+.btn{border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:hover{filter:brightness(1.05)}
+
+@media (max-width:979px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .guide{position:static}
+  .stepbar{display:flex}
+}
+
+/* ---------- mundo Windows (siempre en modo claro, como el sistema) ---------- */
+.scene{position:absolute;inset:0}
+.wall{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 28% 108%,#2f6fdc 0%,transparent 60%),radial-gradient(ellipse 50% 45% at 78% 92%,#79b8ff 0%,transparent 70%),linear-gradient(160deg,#d6e7fb 0%,#86b4ec 52%,#2d5fb7 100%)}
+.dicon{position:absolute;left:14px;top:14px;width:76px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);font-size:11px;text-align:center}
+.win{position:absolute;background:#f9f9f9;border:1px solid rgba(0,0,0,.18);border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column}
+.titlebar{height:32px;display:flex;align-items:center;justify-content:space-between;padding-left:12px;background:#eef1f5;flex:none}
+.ttl{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+.ctl{display:flex;height:100%;flex:none}
+.ctl>*{width:44px;height:100%;display:grid;place-items:center;border:0;background:transparent;padding:0}
+.ctl .x{cursor:pointer}.ctl .x:hover{background:#c42b1c;color:#fff}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;background:#fff}
+.browser .titlebar{align-items:flex-end;padding-left:8px;background:#dfe5ee}
+.btab{background:#fff;border-radius:8px 8px 0 0;height:27px;padding:0 12px;display:flex;align-items:center;gap:7px;min-width:190px}
+.browser .ctl{align-self:stretch}
+.addr{display:flex;align-items:center;gap:10px;padding:5px 10px;border-bottom:1px solid #e6e6e6;color:#555}
+.url{flex:1;background:#f0f2f5;border-radius:14px;padding:4px 12px;color:#333}
+.webpage{flex:1;padding:12px 22px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.wcrumb{color:#2c6e49;font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em}
+.webpage h2{margin:0;font-size:21px;color:#16304a}
+.webpage svg{width:100%;height:232px;display:block;border-radius:6px}
+.wtask{margin:2px 0 0;color:#444}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:48px;background:rgba(240,243,248,.94);border-top:1px solid rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center}
+.tbicons{display:flex;gap:4px}
+.tbtn{position:relative;width:40px;height:40px;border-radius:6px;display:grid;place-items:center;border:0;background:transparent;cursor:pointer}
+.tbtn:hover{background:rgba(0,0,0,.07)}
+.tbtn.open::after{content:"";position:absolute;bottom:2px;left:50%;width:6px;height:3px;margin-left:-3px;border-radius:2px;background:#7a8594}
+.clock{position:absolute;right:14px;text-align:right;font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums}
+#apps{position:absolute;inset:0;pointer-events:none}
+#apps>*{pointer-events:auto}
+.win input,.win select{font:inherit;user-select:text;-webkit-user-select:text}
+
+.toolbar{display:flex;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid #e7e7e7;flex:none}
+.tb{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid transparent;border-radius:5px;background:transparent;cursor:pointer}
+.tb:hover{background:#eef3fb}
+.tb.save{border-color:#cfd8e4;background:#f6f8fb;font-weight:600}
+.ti{width:30px;height:30px;display:grid;place-items:center;color:#555}
+.tsep{width:1px;height:20px;background:#ddd;margin:0 4px}
+.grow{flex:1}
+.canvaswrap{flex:1;min-height:0;display:grid;place-items:center;background:#e8ebf0}
+.snap{position:relative;overflow:hidden;display:block;flex:none;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.pstatus{flex:none;padding:3px 10px;border-top:1px solid #e7e7e7;font-size:11px;color:#555;background:#fafafa}
+
+#toast{position:absolute;right:12px;bottom:60px;width:310px;background:#fff;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.3);border:1px solid rgba(0,0,0,.1);cursor:pointer;animation:slide .3s ease-out;z-index:900}
+#toast:hover{background:#f6f9fe}
+.toast-h{display:flex;align-items:center;gap:6px;padding:8px 12px 2px;color:#555;font-size:11px}
+.toast-b{display:flex;gap:10px;align-items:center;padding:6px 12px 12px;line-height:1.4}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.42);cursor:crosshair;touch-action:none;z-index:1000}
+.overlay.clear{background:transparent}
+.sniptool{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:default}
+.sniptool button{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:5px;background:transparent;cursor:pointer}
+.sniptool button:hover{background:#f0f3f8}
+.sniptool button.on{background:#dfe9fb;color:#0b4fa8;font-weight:600}
+.sniptool .sep{width:1px;height:20px;background:#ddd;margin:0 2px}
+.snipnote{position:absolute;top:58px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap;pointer-events:none}
+.sel{position:absolute;outline:2px solid #fff;box-shadow:0 0 0 2000px rgba(0,0,0,.42);pointer-events:none}
+.selsize{position:absolute;left:0;bottom:-22px;background:#1b1b1b;color:#fff;font-size:11px;padding:1px 6px;border-radius:3px;white-space:nowrap}
+.flash{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:2000}
+.flash.white{background:#fff}.flash.dim{background:#000}
+.flash.go{animation:fl .5s ease-out}
+@keyframes fl{0%{opacity:.6}100%{opacity:0}}
+
+.xaddr{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #e7e7e7;background:#fafafa;flex:none}
+.xup{width:28px;height:26px;border:0;border-radius:4px;background:transparent;cursor:pointer;font-size:14px}
+.xup:hover{background:#e8edf4}
+.crumbs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;border:1px solid #dadde2;border-radius:4px;padding:2px 6px;background:#fff;white-space:nowrap;overflow:hidden}
+.crumbs button{border:0;background:transparent;padding:2px 5px;border-radius:3px;cursor:pointer}
+.crumbs button:hover{background:#eef3fb}
+.crumbs i{font-style:normal;color:#888}
+.xmain{flex:1;min-height:0;display:flex}
+.xnav{width:150px;flex:none;border-right:1px solid #ececec;padding:6px;display:flex;flex-direction:column;gap:1px;background:#fbfbfb;overflow:auto}
+.xnav button{display:flex;align-items:center;gap:8px;padding:5px 8px;border:0;background:transparent;border-radius:4px;text-align:left;cursor:pointer}
+.xnav button:hover{background:#eef3fb}.xnav button.on{background:#dde8f8}
+.xgrid{flex:1;min-width:0;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,106px);gap:6px;align-content:start;overflow:auto}
+.xitem{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border:1px solid transparent;border-radius:4px;background:transparent;cursor:pointer;font-size:11px;text-align:center;overflow-wrap:anywhere}
+.xitem:hover{background:#eef4fd}
+.xitem.hl{background:#cfe1fa;border-color:#8db4ec}
+.xicon{height:62px;display:grid;place-items:center}
+.xstatus{flex:none;padding:4px 10px;border-top:1px solid #ececec;font-size:11px;color:#555}
+.empty{margin:20px;color:#777;grid-column:1/-1}
+
+.dlist{flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column;padding:4px 6px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px;align-items:center;padding:4px 8px;border:0;background:transparent;text-align:left;border-radius:4px;cursor:pointer}
+.drow:hover{background:#eef3fb}
+.drow.file{color:#777}
+.dhead{color:#666;font-size:11px;cursor:default;border-bottom:1px solid #eee;border-radius:0}
+.dhead:hover{background:transparent}
+.dn{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfoot{flex:none;display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:center;padding:10px 12px;border-top:1px solid #e3e3e3;background:#f3f4f6;margin:0}
+.dfoot input,.dfoot select{height:28px;border:1px solid #c9ced6;border-bottom-color:#8a96a8;border-radius:4px;padding:0 8px;background:#fff;color:#1b1b1b}
+.dfoot input:focus{outline:2px solid #0067c0;outline-offset:-1px}
+.derr{grid-column:1/-1;margin:0;color:#b42318}
+.derr:empty{display:none}
+.dbtns{grid-column:1/-1;justify-self:end;display:flex;gap:8px}
+.dbtns button{min-width:92px;height:30px;border-radius:4px;border:1px solid #c9ced6;background:#fff;cursor:pointer}
+.dbtns .primary{background:#0067c0;border-color:#0067c0;color:#fff}
+.dbtns .primary:hover{background:#105fb0}
+
+.menubar{display:flex;gap:2px;padding:3px 6px;flex:none;border-bottom:1px solid #ececec}
+.menu{position:relative}
+.mb{height:26px;padding:0 10px;border:0;border-radius:4px;background:transparent;cursor:pointer}
+.mb:hover{background:#eef3fb}
+.dropdown{position:absolute;top:calc(100% + 2px);left:0;width:190px;background:#fff;border:1px solid #ddd;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.2);padding:4px;display:flex;flex-direction:column;z-index:5}
+.dropdown button{text-align:left;padding:6px 10px;border:0;background:transparent;border-radius:4px;cursor:pointer}
+.dropdown button:hover{background:#eef3fb}
+.dropdown hr{border:0;border-top:1px solid #eee;margin:4px 0;width:100%}
+.ribbon{display:flex;gap:18px;padding:8px 12px;border-bottom:1px solid #e7e7e7;background:#f7f8fa;flex:none}
+.rg{display:flex;flex-direction:column;align-items:center;gap:3px;color:#666;font-size:10.5px}
+.rt{display:flex;gap:4px;color:#444;align-items:center;height:26px}
+.sw{display:grid;grid-template-columns:repeat(5,12px);gap:3px}
+.sw i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+.pcanvas{flex:1;min-height:0;background:#dfe4ea;padding:16px;overflow:hidden}
+.paper{position:relative;width:560px;height:350px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);display:grid;place-items:center}
+.paper-hint{color:#9aa3ae}
+
+.cue-target{outline:3px solid #e9a215!important;outline-offset:2px;animation:cue 1.3s ease-in-out infinite}
+@keyframes cue{50%{outline-color:rgba(233,162,21,.35)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">Práctica de informática</p>
+    <h1>Capturas de pantalla en Windows</h1>
+    <p class="lede">Practicá los tres atajos más usados para sacar una captura y guardarla como archivo. Todo pasa dentro de esta pantalla simulada: nada se guarda en tu computadora.</p>
+  </header>
+
+  <main class="layout">
+    <section class="sim" aria-label="Pantalla simulada">
+      <div class="stepbar" id="stepbar"></div>
+      <div class="monitor">
+        <div id="stage">
+          <div id="screen">
+            <div class="scene" id="scene">
+              <div class="wall"></div>
+              <div class="dicon"><svg width="40" height="34" viewBox="0 0 48 40"><path d="M2 7a4 4 0 014-4h12l5 5h19a4 4 0 014 4v3H2z" fill="#e3a42a"/><rect x="2" y="12" width="44" height="26" rx="3" fill="#f8c74c"/></svg><span>Tareas 2026</span></div>
+
+              <div class="win browser" style="left:120px;top:36px;width:640px;height:440px">
+                <div class="titlebar">
+                  <div class="btab"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2c8f62"/><path d="M7 14c2-4 5-6 10-6" stroke="#fff" stroke-width="2" fill="none"/></svg>El ciclo del agua</div>
+                  <div class="ctl"><span>—</span><span>▢</span><span>✕</span></div>
+                </div>
+                <div class="body">
+                  <div class="addr"><span>←&nbsp; →&nbsp; ↻</span><div class="url">aula.ejemplo.edu.uy/ciencias/ciclo-del-agua</div></div>
+                  <div class="webpage">
+                    <div class="wcrumb">Ciencias Naturales · 5.º año</div>
+                    <h2>El ciclo del agua</h2>
+                    <svg viewBox="0 0 560 230" role="img" aria-label="Diagrama del ciclo del agua">
+                      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d4f7a"/></marker></defs>
+                      <rect width="560" height="230" fill="#dff0fb"/>
+                      <circle cx="500" cy="46" r="24" fill="#f6c445"/>
+                      <g stroke="#f6c445" stroke-width="3" stroke-linecap="round"><path d="M500 10v-6M536 46h6M464 46h-6M526 20l4-4M474 20l-4-4M526 72l4 4"/></g>
+                      <path d="M0 230V152L70 82l50 40 60-62 92 135 28 35z" fill="#78a368"/>
+                      <path d="M180 60l-15 22 17-6 13 8z" fill="#fff"/>
+                      <path d="M262 196q70-12 140 0t158 0V230H272z" fill="#3e8ed0"/>
+                      <g fill="#fff" stroke="#b6cde0" stroke-width="1.5"><circle cx="212" cy="54" r="18"/><circle cx="238" cy="44" r="22"/><circle cx="264" cy="54" r="18"/><rect x="200" y="52" width="76" height="20" rx="10" stroke="none"/></g>
+                      <g stroke="#3e8ed0" stroke-width="2.5" stroke-linecap="round"><path d="M214 84l-5 14M232 84l-5 14M250 84l-5 14M223 104l-5 14M241 104l-5 14"/></g>
+                      <path d="M430 182C430 130 350 90 292 62" fill="none" stroke="#1d4f7a" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+                      <path d="M120 162Q200 205 262 204" fill="none" stroke="#1d4f7a" stroke-width="2.2" marker-end="url(#ah)"/>
+                      <g font-family="Segoe UI,system-ui,sans-serif" font-size="13" font-weight="700" fill="#16304a" paint-order="stroke" stroke="#dff0fb" stroke-width="4">
+                        <text x="238" y="16" text-anchor="middle">Condensación</text>
+                        <text x="402" y="120">Evaporación</text>
+                        <text x="204" y="128" text-anchor="end">Precipitación</text>
+                      </g>
+                      <text x="150" y="222" font-family="Segoe UI,system-ui,sans-serif" font-size="12" font-weight="700" fill="#fff">Escorrentía</text>
+                    </svg>
+                    <p class="wtask">Tarea: sacá una captura del diagrama y guardala en tu carpeta.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="taskbar">
+                <div class="tbicons">
+                  <button class="tbtn" data-tb="start" aria-label="Inicio"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="9.5" height="9.5" rx="1.2" fill="#1f7ad8"/><rect x="12.5" y="2" width="9.5" height="9.5" rx="1.2" fill="#2b8ae6"/><rect x="2" y="12.5" width="9.5" height="9.5" rx="1.2" fill="#2b8ae6"/><rect x="12.5" y="12.5" width="9.5" height="9.5" rx="1.2" fill="#3a98f0"/></svg></button>
+                  <button class="tbtn" data-tb="search" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></button>
+                  <button class="tbtn" data-tb="explorer" aria-label="Explorador de archivos"><svg width="24" height="22" viewBox="0 0 48 40"><path d="M2 7a4 4 0 014-4h12l5 5h19a4 4 0 014 4v3H2z" fill="#e3a42a"/><rect x="2" y="12" width="44" height="26" rx="3" fill="#f8c74c"/></svg></button>
+                  <button class="tbtn open" data-tb="browser" aria-label="Navegador"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#1ba29a"/><path d="M2 12h20M12 2c3 3 3 17 0 20M12 2c-3 3-3 17 0 20" stroke="#fff" stroke-width="1.5" fill="none"/></svg></button>
+                  <button class="tbtn" data-tb="paint" aria-label="Paint"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.8-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.6 1.7-1.6H17a4 4 0 004-4c0-4.6-4-8.4-9-8.4z" fill="#f6f2ea" stroke="#8d8273" stroke-width="1.2"/><circle cx="7.5" cy="11" r="1.7" fill="#e5484d"/><circle cx="10" cy="7" r="1.7" fill="#f2b53a"/><circle cx="14.5" cy="7" r="1.7" fill="#30a46c"/><circle cx="17" cy="11" r="1.7" fill="#3b82f6"/></svg></button>
+                </div>
+                <div class="clock" id="clock"></div>
+              </div>
+            </div>
+
+            <div id="apps"></div>
+            <div id="toast" role="button" tabindex="0" hidden></div>
+            <div class="overlay" id="overlay" hidden>
+              <div class="sniptool" id="sniptool">
+                <button data-mode="rect"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"><rect x="3" y="5" width="18" height="14" rx="1"/></svg>Rectángulo</button>
+                <button data-mode="win"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Ventana</button>
+                <button data-mode="full"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="1"/><path d="M8 21h8M12 17v4"/></svg>Pantalla completa</button>
+                <span class="sep"></span>
+                <button data-mode="x" aria-label="Cancelar recorte">✕</button>
+              </div>
+              <div class="snipnote" id="snipnote"></div>
+              <div class="sel" id="sel" hidden><span class="selsize" id="selsize"></span></div>
+            </div>
+            <div class="flash" id="flash"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kbd-area">
+        <div class="combo" id="combo" aria-live="polite"></div>
+        <div class="keyrow">
+          <div class="keygroup">
+            <button class="key" data-k="Ctrl">Ctrl</button>
+            <button class="key" data-k="Win">⊞ Win</button>
+            <button class="key" data-k="Shift">Shift</button>
+          </div>
+          <div class="keygroup">
+            <button class="key" data-k="S">S</button>
+            <button class="key" data-k="V">V</button>
+            <button class="key" data-k="PrtSc">Impr Pant</button>
+          </div>
+        </div>
+        <p class="keynote">Ctrl, ⊞ Win y Shift quedan apretadas hasta que tocás la tecla siguiente, como cuando las mantenés presionadas. También podés usar Shift, Ctrl, S y V de tu teclado. Las teclas ⊞ Win e Impr Pant las usa tu propio sistema, así que tocalas acá.</p>
+      </div>
+    </section>
+
+    <aside class="guide" aria-label="Guía de pasos">
+      <div class="card">
+        <div>
+          <p class="eyebrow" style="margin-bottom:8px">Elegí un método</p>
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" data-m="A"><b>⊞ Win + Shift + S</b><small>Elegís una parte y la guardás</small></button>
+            <button class="tab" role="tab" data-m="B"><b>⊞ Win + Impr Pant</b><small>Pantalla entera, se guarda sola</small></button>
+            <button class="tab" role="tab" data-m="C"><b>Impr Pant + Paint</b><small>Copiar, pegar y guardar</small></button>
+          </div>
+        </div>
+        <ol class="steps" id="steps"></ol>
+        <div class="done" id="done" hidden></div>
+        <p class="hint" id="hint" aria-live="polite"></p>
+        <p class="note" id="note"></p>
+        <div class="guide-foot">
+          <label class="switch"><input type="checkbox" id="cues" checked> Resaltar dónde hacer clic</label>
+          <button class="btn" id="reset">Empezar de nuevo</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const W=960,H=600;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const screenEl=$('#screen'),stage=$('#stage'),apps=$('#apps');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+let scale=1;
+function fit(){scale=stage.clientWidth/W;screenEl.style.transform=`scale(${scale})`;stage.style.height=(H*scale)+'px';}
+new ResizeObserver(fit).observe(stage);fit();
+function pt(e){const r=screenEl.getBoundingClientRect();return{x:Math.max(0,Math.min(W,(e.clientX-r.left)/scale)),y:Math.max(0,Math.min(H,(e.clientY-r.top)/scale))};}
+function tick(){const d=new Date();$('#clock').innerHTML=`${p2(d.getHours())}:${p2(d.getMinutes())}<br>${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`;}
+tick();setInterval(tick,20000);
+function stamp(){const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;}
+
+const ICON={
+  scissors:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/></svg>',
+  save:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b4fa8" stroke-width="2" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M7 20v-6h10v6"/></svg>',
+  copy:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>',
+  plus:'<svg width="14" height="14" viewBox="0 0 24 24" stroke="#333" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  pen:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>',
+  hl:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9a400" stroke-width="2" stroke-linejoin="round"><path d="M9 14l7-9 3 3-9 7zM6 17l3-3 1 1-3 3H5z"/><path d="M3 21h10" stroke="#f2d33a" stroke-width="3"/></svg>',
+  eraser:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 20h12M5 15l9-9 5 5-8 8H8z"/></svg>',
+  crop:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v16h16M2 6h16v16"/></svg>',
+  folderS:'<svg width="16" height="14" viewBox="0 0 48 40"><path d="M2 7a4 4 0 014-4h12l5 5h19a4 4 0 014 4v3H2z" fill="#e3a42a"/><rect x="2" y="12" width="44" height="26" rx="3" fill="#f8c74c"/></svg>',
+  paintS:'<svg width="15" height="15" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.8-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.6 1.7-1.6H17a4 4 0 004-4c0-4.6-4-8.4-9-8.4z" fill="#f6f2ea" stroke="#8d8273"/><circle cx="7.5" cy="11" r="1.7" fill="#e5484d"/><circle cx="10" cy="7" r="1.7" fill="#f2b53a"/><circle cx="14.5" cy="7" r="1.7" fill="#30a46c"/><circle cx="17" cy="11" r="1.7" fill="#3b82f6"/></svg>',
+  saveDlg:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0b4fa8" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/></svg>'
+};
+function bigIcon(it){
+  if(it.t==='dir')return '<svg width="54" height="46" viewBox="0 0 48 40"><path d="M2 7a4 4 0 014-4h12l5 5h19a4 4 0 014 4v3H2z" fill="#e3a42a"/><rect x="2" y="12" width="44" height="26" rx="3" fill="#f8c74c"/></svg>';
+  if(it.t==='img')return '<svg width="56" height="42" viewBox="0 0 56 42"><rect x="1" y="1" width="54" height="40" rx="2" fill="#bfe0f5" stroke="#9bb"/><path d="M1 34l16-14 12 10 8-6 18 12v5H1z" fill="#4f9d5b"/><circle cx="42" cy="12" r="5" fill="#f6c445"/></svg>';
+  const c=it.t==='pdf'?'#d1453b':'#2b65c9';
+  return `<svg width="40" height="50" viewBox="0 0 40 50"><path d="M2 2h26l10 10v36H2z" fill="#fff" stroke="#b9c0ca"/><path d="M28 2v10h10" fill="none" stroke="#b9c0ca"/><rect x="2" y="30" width="36" height="12" fill="${c}"/><text x="20" y="39.5" font-size="8" font-weight="700" fill="#fff" text-anchor="middle" font-family="Segoe UI,sans-serif">${it.t==='pdf'?'PDF':'DOCX'}</text></svg>`;
+}
+function smallIcon(it){
+  if(it.t==='dir')return ICON.folderS;
+  if(it.t==='img')return '<svg width="16" height="13" viewBox="0 0 56 42"><rect x="1" y="1" width="54" height="40" rx="3" fill="#bfe0f5" stroke="#9bb" stroke-width="3"/><path d="M1 34l16-14 12 10 8-6 18 12v5H1z" fill="#4f9d5b"/></svg>';
+  return `<svg width="13" height="16" viewBox="0 0 40 50"><path d="M2 2h26l10 10v36H2z" fill="#fff" stroke="#999" stroke-width="3"/><rect x="2" y="30" width="36" height="12" fill="${it.t==='pdf'?'#d1453b':'#2b65c9'}"/></svg>`;
+}
+const TYPE={dir:'Carpeta',img:'Imagen',pdf:'PDF',doc:'Documento'};
+const ROOTS=['Escritorio','Descargas','Documentos','Imágenes'];
+const FS={
+  'Este equipo':{parent:null,items:ROOTS.map(n=>({n,t:'dir'}))},
+  'Escritorio':{parent:'Este equipo',items:[{n:'Tareas 2026',t:'dir'}]},
+  'Tareas 2026':{parent:'Escritorio',items:[]},
+  'Descargas':{parent:'Este equipo',items:[{n:'guia-de-ciencias.pdf',t:'pdf'}]},
+  'Documentos':{parent:'Este equipo',items:[{n:'Informe ciclo del agua.docx',t:'doc'}]},
+  'Imágenes':{parent:'Este equipo',items:[{n:'Capturas de pantalla',t:'dir'},{n:'excursion-parque-rodo.jpg',t:'img'}]},
+  'Capturas de pantalla':{parent:'Imágenes',items:[]}
+};
+function pathOf(k){const a=[];while(k){a.unshift(k);k=FS[k].parent;}return a;}
+function addFile(f,n,snap){FS[f].items.push({n,t:'img',snap});}
+
+const LBL={Win:'⊞ Win',Shift:'Shift',Ctrl:'Ctrl',S:'S',V:'V',PrtSc:'Impr Pant'};
+const K=k=>`<kbd>${LBL[k]}</kbd>`;
+const M={
+  A:{name:'⊞ Win + Shift + S',note:'Funciona en Windows 10 y 11. El recorte va primero al portapapeles. En Windows 11 la Herramienta Recortes también puede guardar una copia automática en Imágenes › Capturas de pantalla, pero guardar a mano te deja elegir el nombre y la carpeta.',steps:[
+    {t:`Presioná ${K('Win')} + ${K('Shift')} + ${K('S')}.`,d:'La pantalla se oscurece y arriba aparece la barra de la Herramienta Recortes.',keys:['Win','Shift','S']},
+    {t:'Elegí qué capturar.',d:'Arrastrá un rectángulo sobre el diagrama. También podés elegir Ventana o Pantalla completa en la barra de arriba.'},
+    {t:'Hacé clic en el aviso de abajo a la derecha.',d:'El recorte está en el portapapeles, pero todavía no es un archivo. El aviso abre la Herramienta Recortes.'},
+    {t:`Hacé clic en Guardar o presioná ${K('Ctrl')} + ${K('S')}.`,d:'El botón Guardar tiene el dibujo de un disquete.',keys:['Ctrl','S']},
+    {t:'Elegí la carpeta, escribí un nombre y hacé clic en Guardar.',d:'Usá un nombre que te ayude a encontrarlo después, por ejemplo «ciclo del agua».'}
+  ]},
+  B:{name:'⊞ Win + Impr Pant',note:'Este atajo captura la pantalla entera y la guarda sola en Imágenes › Capturas de pantalla, con la fecha y la hora en el nombre.',steps:[
+    {t:`Presioná ${K('Win')} + ${K('PrtSc')}.`,d:'La pantalla se oscurece un instante. Windows guarda la imagen sin preguntarte nada.',keys:['Win','PrtSc']},
+    {t:'Abrí el Explorador de archivos.',d:'Es el ícono de la carpeta amarilla en la barra de tareas.'},
+    {t:'Entrá a Imágenes y después a Capturas de pantalla.',d:'Ahí Windows deja todas las capturas hechas con este atajo.'}
+  ]},
+  C:{name:'Impr Pant + Paint',note:'En Windows 11 actualizado, Impr Pant puede abrir la Herramienta Recortes. Para que copie la pantalla entera, desactivá esa opción en Configuración › Accesibilidad › Teclado.',steps:[
+    {t:`Presioná ${K('PrtSc')}.`,d:'Se copia toda la pantalla al portapapeles. No vas a ver ningún cambio grande.',keys:['PrtSc']},
+    {t:'Abrí Paint desde la barra de tareas.',d:'Es el ícono de la paleta de colores.'},
+    {t:`Pegá la captura con ${K('Ctrl')} + ${K('V')}.`,d:'La imagen aparece en el lienzo de Paint.',keys:['Ctrl','V']},
+    {t:'Abrí el menú Archivo y elegí Guardar como.',d:`También funciona ${K('Ctrl')} + ${K('S')}.`},
+    {t:'Elegí la carpeta, escribí un nombre y hacé clic en Guardar.',d:'PNG es el formato que mejor conserva la nitidez de una captura.'}
+  ]}
+};
+const MORDER=['A','B','C'];
+let method='A',step=0,cap=null,saved=null,paintPasted=false,cuesOn=true;
+try{cuesOn=localStorage.getItem('capt-cues')!=='0';}catch(e){}
+$('#cues').checked=cuesOn;
+const mods=new Set();
+
+function hint(m){$('#hint').innerHTML=m;}
+function app(id){return $(`[data-app="${id}"]`,apps);}
+function renderGuide(){
+  $$('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.m===method)));
+  const st=M[method].steps,done=step>=st.length;
+  $('#steps').innerHTML=st.map((s,i)=>`<li class="${i<step?'done':i===step?'now':''}"><span class="num">${i<step?'✓':i+1}</span><div><p class="st">${s.t}</p>${i===step?`<p class="sd">${s.d}</p>`:''}</div></li>`).join('');
+  const d=$('#done');d.hidden=!done;
+  if(done){const auto=method==='B';d.innerHTML=`<p class="done-t">¡Listo!</p><p>${auto?'Windows guardó':'Guardaste'} <b>${esc(saved.name)}</b> en <b>${esc(pathOf(saved.folder).join(' › '))}</b>${auto?' sin preguntarte nada':''}.</p><div class="done-btns"><button class="btn primary" data-next>Probar ${M[nextM()].name}</button><button class="btn" data-again>Repetir</button></div>`;}
+  $('#note').textContent=M[method].note;
+  $('#stepbar').innerHTML=done?`<span class="pill">Listo</span><span>Guardaste la captura. Probá otro método en la guía.</span>`:`<span class="pill">Paso ${step+1} de ${st.length}</span><span>${st[step].t}</span>`;
+  renderKeys();applyCues();
+}
+function nextM(){return MORDER[(MORDER.indexOf(method)+1)%3];}
+function advance(n){step=n;hint('');renderGuide();}
+function resetSim(){apps.innerHTML='';$('#toast').hidden=true;hideOverlay();cap=null;saved=null;paintPasted=false;mods.clear();markTaskbar();}
+function setMethod(m){resetSim();method=m;advance(0);}
+function switchTo(m){const ch=method!==m;resetSim();method=m;return ch;}
+
+/* teclado */
+const ORDER=['Ctrl','Win','Shift'];
+function renderKeys(){const cue=(M[method].steps[step]||{}).keys||[];$$('.key').forEach(k=>{k.classList.toggle('held',mods.has(k.dataset.k));k.classList.toggle('cue',cuesOn&&cue.includes(k.dataset.k)&&!mods.has(k.dataset.k));});}
+let comboT;
+function showCombo(keys,final){const el=$('#combo');clearTimeout(comboT);el.innerHTML=keys.length?keys.map(k=>`<kbd>${LBL[k]}</kbd>`).join('<span class="plus">+</span>')+(final?'':'<span class="wait">+ …</span>'):'';if(final)comboT=setTimeout(()=>{el.innerHTML='';},1800);}
+function pressKey(k,extra){
+  if(ORDER.includes(k)){mods.has(k)?mods.delete(k):mods.add(k);renderKeys();showCombo(ORDER.filter(m=>mods.has(m)),false);return;}
+  const all=new Set([...mods,...(extra||[])]);const keys=[...ORDER.filter(m=>all.has(m)),k];
+  mods.clear();renderKeys();showCombo(keys,true);onCombo(keys.join('+'));
+}
+$$('.key').forEach(b=>b.addEventListener('click',()=>{b.classList.add('tap');setTimeout(()=>b.classList.remove('tap'),120);pressKey(b.dataset.k);}));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(!$('#overlay').hidden){cancelSnip();return;}
+    if(app('save')){closeApp('save');return;}
+    return;
+  }
+  const t=e.target;if(t&&t.matches&&t.matches('input,select,textarea'))return;
+  let k=null;const kl=(e.key||'').toLowerCase();
+  if(e.key==='PrintScreen')k='PrtSc';else if(kl==='s'||e.code==='KeyS')k='S';else if(kl==='v'||e.code==='KeyV')k='V';
+  if(!k)return;
+  const ex=[];if(e.ctrlKey)ex.push('Ctrl');if(e.shiftKey)ex.push('Shift');if(e.metaKey)ex.push('Win');
+  if(!ex.length&&!mods.size&&k!=='PrtSc')return;
+  e.preventDefault();pressKey(k,ex);
+});
+function onCombo(c){
+  switch(c){
+    case 'Win+Shift+S':return startSnip();
+    case 'Win+PrtSc':return winPrt();
+    case 'PrtSc':return prt();
+    case 'Ctrl+V':return pasteInPaint();
+    case 'Ctrl+S':return ctrlS();
+  }
+  const need=(M[method].steps[step]||{}).keys;
+  hint(`${c.split('+').map(K).join(' + ')} no hace nada en esta práctica.${need?` Probá con ${need.map(K).join(' + ')}.`:''}`);
+}
+
+/* captura */
+function snapshot(x,y,w,h){const node=$('#scene').cloneNode(true);node.removeAttribute('id');$$('[id]',node).forEach(n=>n.removeAttribute('id'));$$('.cue-target',node).forEach(n=>n.classList.remove('cue-target'));return{node,x,y,w,h};}
+function renderSnap(box,snap,maxW,maxH){
+  const s=Math.min(maxW/snap.w,maxH/snap.h);box.innerHTML='';box.classList.add('snap');
+  box.style.width=(snap.w*s)+'px';box.style.height=(snap.h*s)+'px';
+  const n=snap.node.cloneNode(true);
+  n.style.cssText=`position:absolute;left:${-snap.x*s}px;top:${-snap.y*s}px;right:auto;bottom:auto;width:${W}px;height:${H}px;transform:scale(${s});transform-origin:0 0;pointer-events:none`;
+  box.appendChild(n);
+}
+function flash(kind){const f=$('#flash');f.className='flash '+kind;void f.offsetWidth;f.classList.add('go');}
+
+function startSnip(){const ch=switchTo('A');openOverlay();advance(1);if(ch)hint('Cambiaste al método ⊞ Win + Shift + S.');}
+function winPrt(){const ch=switchTo('B');flash('dim');cap=snapshot(0,0,W,H);const name=`Captura de pantalla ${stamp()}.png`;addFile('Capturas de pantalla',name,cap);saved={name,folder:'Capturas de pantalla'};advance(1);if(ch)hint('Cambiaste al método ⊞ Win + Impr Pant.');}
+function prt(){const ch=switchTo('C');flash('white');cap=snapshot(0,0,W,H);advance(1);if(ch)hint('Cambiaste al método Impr Pant + Paint.');}
+
+const BR={x:120,y:36,w:640,h:440};
+const ov=$('#overlay'),sel=$('#sel');let snipMode='rect',drag=null;
+function openOverlay(){ov.hidden=false;sel.hidden=true;ov.classList.remove('clear');setMode('rect');}
+function hideOverlay(){ov.hidden=true;drag=null;}
+function cancelSnip(){hideOverlay();if(method==='A'&&step===1){advance(0);hint('Cancelaste el recorte. Volvé a presionar ⊞ Win + Shift + S.');}}
+function setMode(m){snipMode=m;$$('#sniptool [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));$('#snipnote').textContent=m==='rect'?'Arrastrá para marcar el área que querés capturar':'Hacé clic en la ventana que querés capturar';}
+function showSel(x,y,w,h){sel.hidden=false;ov.classList.add('clear');Object.assign(sel.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});$('#selsize').textContent=`${Math.round(w)} × ${Math.round(h)}`;}
+function hideSel(){sel.hidden=true;ov.classList.remove('clear');}
+function inBrowser(p){return p.x>=BR.x&&p.x<=BR.x+BR.w&&p.y>=BR.y&&p.y<=BR.y+BR.h;}
+$('#sniptool').addEventListener('pointerdown',e=>e.stopPropagation());
+$$('#sniptool [data-mode]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.mode;
+  if(m==='x')return cancelSnip();
+  if(m==='full')return finishCapture(0,0,W,H);
+  setMode(m);hideSel();}));
+ov.addEventListener('pointerdown',e=>{const p=pt(e);
+  if(snipMode==='rect'){drag={x:p.x,y:p.y};try{ov.setPointerCapture(e.pointerId);}catch(_){}showSel(p.x,p.y,0,0);}
+  else if(inBrowser(p))finishCapture(BR.x,BR.y,BR.w,BR.h);
+  else hint('Ahí no hay ninguna ventana. Hacé clic sobre la ventana del navegador.');});
+ov.addEventListener('pointermove',e=>{const p=pt(e);
+  if(snipMode==='rect'){if(drag)showSel(Math.min(drag.x,p.x),Math.min(drag.y,p.y),Math.abs(p.x-drag.x),Math.abs(p.y-drag.y));}
+  else if(inBrowser(p))showSel(BR.x,BR.y,BR.w,BR.h);else hideSel();});
+ov.addEventListener('pointerup',e=>{if(snipMode!=='rect'||!drag)return;const p=pt(e);
+  const x=Math.min(drag.x,p.x),y=Math.min(drag.y,p.y),w=Math.abs(p.x-drag.x),h=Math.abs(p.y-drag.y);drag=null;
+  if(w<24||h<24){hideSel();hint('El área quedó muy chica. Mantené apretado el botón del mouse y arrastrá en diagonal.');return;}
+  finishCapture(Math.round(x),Math.round(y),Math.round(w),Math.round(h));});
+ov.addEventListener('pointercancel',()=>{drag=null;});
+function finishCapture(x,y,w,h){hideOverlay();flash('white');cap=snapshot(x,y,w,h);showToast();if(method==='A')advance(2);}
+
+const toast=$('#toast');
+function showToast(){toast.innerHTML=`<div class="toast-h">${ICON.scissors} Herramienta Recortes</div><div class="toast-b"><span class="tthumb"></span><span><b>Recorte copiado en el portapapeles</b><br>Seleccioná aquí para marcar y guardar.</span></div>`;renderSnap($('.tthumb',toast),cap,84,54);toast.hidden=false;}
+function openFromToast(){toast.hidden=true;openSnip();if(method==='A'&&step===2)advance(3);}
+toast.addEventListener('click',openFromToast);
+toast.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openFromToast();}});
+
+/* ventanas */
+let z=10;
+function front(el){el.style.zIndex=++z;}
+function openApp(id,title,g,body,icon){
+  closeApp(id,true);
+  const el=document.createElement('div');el.className='win app';el.dataset.app=id;
+  el.style.cssText=`left:${g.l}px;top:${g.t}px;width:${g.w}px;height:${g.h}px`;
+  el.innerHTML=`<div class="titlebar"><div class="ttl">${icon||''}<span>${esc(title)}</span></div><div class="ctl"><span>—</span><span>▢</span><button class="x" aria-label="Cerrar ${esc(title)}">✕</button></div></div><div class="body">${body}</div>`;
+  $('.x',el).addEventListener('click',()=>closeApp(id));
+  el.addEventListener('pointerdown',()=>{if(id!=='save'&&app('save'))return;front(el);});
+  apps.appendChild(el);front(el);markTaskbar();return el;
+}
+function closeApp(id,silent){const el=app(id);if(!el)return;el.remove();markTaskbar();if(!silent)onClosed(id);}
+function markTaskbar(){$('.tbtn[data-tb=explorer]').classList.toggle('open',!!app('explorer'));$('.tbtn[data-tb=paint]').classList.toggle('open',!!app('paint'));}
+function onClosed(id){
+  if(id==='snip'&&method==='A'&&(step===3||step===4)){closeApp('save',true);advance(0);hint('Cerraste la Herramienta Recortes sin guardar. El recorte quedó en el portapapeles, pero no es un archivo. Empezá otra vez con ⊞ Win + Shift + S.');}
+  else if(id==='save'&&step===4&&(method==='A'||method==='C')){advance(3);hint('Cancelaste el guardado. Hacé clic en Guardar otra vez cuando quieras.');}
+  else if(id==='paint'&&method==='C'&&step>=2&&step<=4){closeApp('save',true);paintPasted=false;advance(1);hint('Cerraste Paint. La captura sigue en el portapapeles: abrí Paint otra vez y pegala.');}
+  applyCues();
+}
+
+function openSnip(){
+  const el=openApp('snip','Herramienta Recortes',{l:170,t:58,w:620,h:430},
+  `<div class="toolbar"><button class="tb" data-act="new">${ICON.plus} Nuevo</button><span class="tsep"></span><span class="ti" title="Lápiz">${ICON.pen}</span><span class="ti" title="Resaltador">${ICON.hl}</span><span class="ti" title="Borrador">${ICON.eraser}</span><span class="ti" title="Recortar">${ICON.crop}</span><span class="grow"></span><button class="tb save" data-act="save">${ICON.save}<span>Guardar</span></button><button class="tb" data-act="copy" aria-label="Copiar">${ICON.copy}</button></div><div class="canvaswrap"><span class="snapbox"></span></div><div class="pstatus">${cap.w} × ${cap.h} px</div>`,ICON.scissors);
+  renderSnap($('.snapbox',el),cap,580,320);
+  $('[data-act=save]',el).addEventListener('click',ctrlS);
+  $('[data-act=copy]',el).addEventListener('click',()=>hint('Copiar deja la imagen en el portapapeles, pero no crea un archivo. Para tenerla guardada usá Guardar.'));
+  $('[data-act=new]',el).addEventListener('click',startSnip);
+}
+
+function openPaint(){
+  let el=app('paint');if(el){front(el);return el;}
+  const sw=['#000','#7f7f7f','#e5484d','#f2b53a','#f6e05e','#30a46c','#3b82f6','#1e3a8a','#a855f7','#fff'].map(c=>`<i style="background:${c}"></i>`).join('');
+  el=openApp('paint','Sin título - Paint',{l:80,t:22,w:800,h:512},
+  `<div class="menubar"><div class="menu"><button class="mb" data-act="file">Archivo</button><div class="dropdown" hidden><button data-act="new">Nuevo</button><button data-act="open">Abrir</button><button data-act="saveas">Guardar</button><button data-act="saveas" data-label="saveas">Guardar como</button><hr><button data-act="close">Salir</button></div></div><button class="mb">Editar</button><button class="mb">Ver</button></div>
+  <div class="ribbon"><div class="rg"><div class="rt">${ICON.crop}</div><span>Imagen</span></div><div class="rg"><div class="rt">${ICON.pen}${ICON.hl}${ICON.eraser}</div><span>Herramientas</span></div><div class="rg"><div class="rt"><svg width="64" height="18" viewBox="0 0 64 18" fill="none" stroke="#444" stroke-width="1.6"><rect x="1" y="2" width="14" height="14"/><circle cx="28" cy="9" r="7"/><path d="M40 16L48 2l8 14z"/><path d="M58 16L63 2"/></svg></div><span>Formas</span></div><div class="rg"><div class="rt sw">${sw}</div><span>Colores</span></div></div>
+  <div class="pcanvas"><div class="paper"><span class="paper-hint">Lienzo vacío</span></div></div>
+  <div class="pstatus">100 %</div>`,ICON.paintS);
+  paintPasted=false;
+  const dd=$('.dropdown',el);
+  $('[data-act=file]',el).addEventListener('click',e=>{e.stopPropagation();dd.hidden=!dd.hidden;applyCues();});
+  $$('.dropdown button',el).forEach(b=>b.addEventListener('click',()=>{dd.hidden=true;const a=b.dataset.act;
+    if(a==='saveas')ctrlS();else if(a==='close')closeApp('paint');else hint('En esta práctica usamos Guardar y Guardar como.');applyCues();}));
+  el.addEventListener('pointerdown',e=>{if(!e.target.closest('.menu')&&!dd.hidden){dd.hidden=true;applyCues();}});
+  return el;
+}
+function pasteInPaint(){
+  const el=app('paint');
+  if(!el)return hint('Primero abrí Paint desde la barra de tareas.');
+  if(!cap)return hint('El portapapeles está vacío. Presioná Impr Pant primero.');
+  renderSnap($('.paper',el),cap,560,350);paintPasted=true;
+  if(method==='C'&&step===2)advance(3);
+}
+function ctrlS(){
+  if(app('save'))return;
+  const s=app('snip'),pa=app('paint');
+  if(s&&cap){openSave('snip');if(method==='A'&&step===3)advance(4);return;}
+  if(pa&&paintPasted){openSave('paint');if(method==='C'&&step===3)advance(4);return;}
+  if(pa)return hint('El lienzo de Paint está vacío. Pegá la captura con Ctrl + V antes de guardar.');
+  hint('Todavía no hay ninguna imagen abierta para guardar.');
+}
+
+function crumbs(el,f,go){const c=$('.crumbs',el);c.innerHTML=pathOf(f).map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('<i>›</i>');$$('button',c).forEach(b=>b.addEventListener('click',()=>go(b.dataset.n)));}
+function navList(el,f,go){const nav=$('.xnav',el);const path=pathOf(f);
+  nav.innerHTML=['Este equipo',...ROOTS].map(n=>`<button type="button" data-n="${esc(n)}" class="${(n==='Este equipo'?f===n:path.includes(n))?'on':''}">${n==='Este equipo'?'<svg width="16" height="14" viewBox="0 0 24 20" fill="none" stroke="#3a6ea5" stroke-width="2"><rect x="2" y="2" width="20" height="12" rx="1"/><path d="M8 18h8"/></svg>':ICON.folderS}${esc(n)}</button>`).join('');
+  $$('button',nav).forEach(b=>b.addEventListener('click',()=>go(b.dataset.n)));}
+
+function openSave(src){
+  const el=openApp('save','Guardar como',{l:190,t:74,w:580,h:416},
+  `<div class="xaddr"><button type="button" class="xup" aria-label="Subir una carpeta">↑</button><div class="crumbs"></div></div>
+  <div class="xmain"><nav class="xnav"></nav><div class="dlist"></div></div>
+  <form class="dfoot" novalidate><label for="fname">Nombre:</label><input id="fname" autocomplete="off" spellcheck="false">
+  <label for="ftype">Tipo:</label><select id="ftype"><option value="png">PNG (*.png)</option><option value="jpg">JPEG (*.jpg)</option><option value="gif">GIF (*.gif)</option></select>
+  <p class="derr" role="alert"></p><div class="dbtns"><button type="submit" class="primary">Guardar</button><button type="button" class="cancel">Cancelar</button></div></form>`,ICON.saveDlg);
+  el.dataset.src=src;
+  const inp=$('#fname',el);inp.value=src==='snip'?`Captura de pantalla ${stamp()}`:'Sin título';
+  dlgNav(el,'Imágenes');
+  if(matchMedia('(pointer:fine)').matches)setTimeout(()=>{inp.focus({preventScroll:true});inp.select();},40);
+  $('.cancel',el).addEventListener('click',()=>closeApp('save'));
+  $('form',el).addEventListener('submit',e=>{e.preventDefault();doSave(el);});
+  $('.xup',el).addEventListener('click',()=>{const pa=FS[el.dataset.cwd].parent;if(pa)dlgNav(el,pa);});
+}
+function dlgNav(el,f){
+  el.dataset.cwd=f;crumbs(el,f,x=>dlgNav(el,x));navList(el,f,x=>dlgNav(el,x));
+  const items=FS[f].items,list=$('.dlist',el);
+  list.innerHTML=`<div class="drow dhead"><span>Nombre</span><span>Tipo</span></div>`+(items.length?items.map((it,i)=>`<button type="button" class="drow${it.t==='dir'?'':' file'}" data-i="${i}"><span class="dn">${smallIcon(it)}${esc(it.n)}</span><span>${TYPE[it.t]}</span></button>`).join(''):'<p class="empty">Esta carpeta está vacía.</p>');
+  $$('.drow[data-i]',list).forEach(b=>b.addEventListener('click',()=>{const it=items[+b.dataset.i];if(it.t==='dir')dlgNav(el,it.n);else $('#fname',el).value=it.n.replace(/\.[^.]+$/,'');}));
+  $('.derr',el).textContent='';applyCues();
+}
+function doSave(el){
+  const err=$('.derr',el),f=el.dataset.cwd,ext=$('#ftype',el).value;
+  let n=$('#fname',el).value.trim().replace(/\.(png|jpe?g|gif)$/i,'');
+  if(!n){err.textContent='Escribí un nombre para el archivo.';return;}
+  if(/[\\/:*?"<>|]/.test(n)){err.textContent='El nombre no puede tener estos caracteres: \\ / : * ? " < > |';return;}
+  if(f==='Este equipo'){err.textContent='Elegí una carpeta, por ejemplo Imágenes, antes de guardar.';return;}
+  const full=`${n}.${ext}`;
+  if(FS[f].items.some(it=>it.n.toLowerCase()===full.toLowerCase())){err.textContent=`Ya hay un archivo llamado «${full}» en esta carpeta. Cambiá el nombre.`;return;}
+  addFile(f,full,cap);saved={name:full,folder:f};closeApp('save',true);
+  const pa=app('paint');if(pa&&el.dataset.src==='paint')$('.ttl span',pa).textContent=`${full} - Paint`;
+  openExplorer(f,full);
+  if((method==='A'||method==='C')&&step===4)advance(M[method].steps.length);else hint(`Guardaste ${esc(full)} en ${esc(f)}.`);
+}
+
+function openExplorer(f,hl){
+  let el=app('explorer');
+  if(!el){
+    el=openApp('explorer','Explorador de archivos',{l:130,t:42,w:700,h:440},`<div class="xaddr"><button type="button" class="xup" aria-label="Subir una carpeta">↑</button><div class="crumbs"></div></div><div class="xmain"><nav class="xnav"></nav><div class="xgrid" role="list"></div></div><div class="xstatus"></div>`,ICON.folderS);
+    $('.xup',el).addEventListener('click',()=>{const pa=FS[el.dataset.cwd].parent;if(pa)exNav(el,pa);});
+  }else front(el);
+  exNav(el,f,hl);
+}
+function exNav(el,f,hl){
+  el.dataset.cwd=f;crumbs(el,f,x=>exNav(el,x));navList(el,f,x=>exNav(el,x));
+  if(!hl&&method==='B'&&f==='Capturas de pantalla'&&saved)hl=saved.name;
+  const items=FS[f].items,g=$('.xgrid',el);
+  g.innerHTML=items.length?items.map((it,i)=>`<button type="button" class="xitem${it.n===hl?' hl':''}" role="listitem" data-i="${i}" data-n="${esc(it.n)}"><span class="xicon">${it.snap?'<span class="thumb"></span>':bigIcon(it)}</span><span>${esc(it.n)}</span></button>`).join(''):'<p class="empty">Esta carpeta está vacía.</p>';
+  $$('.xitem',g).forEach(b=>{const it=items[+b.dataset.i];if(it.snap)renderSnap($('.thumb',b),it.snap,92,58);
+    b.addEventListener('click',()=>{if(it.t==='dir')exNav(el,it.n);else{$$('.xitem',g).forEach(x=>x.classList.remove('hl'));b.classList.add('hl');}});});
+  $('.xstatus',el).textContent=`${items.length} elemento${items.length===1?'':'s'}`;
+  if(method==='B'&&step===2&&f==='Capturas de pantalla')advance(3);else applyCues();
+}
+
+$$('.tbtn').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tb;
+  if(t==='explorer'){const ex=app('explorer');openExplorer(ex?ex.dataset.cwd:'Este equipo');if(method==='B'&&step===1)advance(2);}
+  else if(t==='paint'){openPaint();if(method==='C'&&step===1&&cap)advance(2);}
+  else if(t==='browser')hint('El navegador ya está abierto: es la ventana con el diagrama.');
+  else hint('En esta práctica usamos el teclado, Paint y el Explorador de archivos.');}));
+
+function applyCues(){
+  $$('.cue-target').forEach(e=>e.classList.remove('cue-target'));
+  if(!cuesOn)return;
+  const k=method+step,s=[];
+  if(k==='A2')s.push('#toast');
+  if(k==='A3')s.push('[data-app=snip] .save');
+  if(k==='A4'||k==='C4')s.push('[data-app=save] .primary');
+  if(k==='B1')s.push('.tbtn[data-tb=explorer]');
+  if(k==='B2'){const ex=app('explorer'),cwd=ex&&ex.dataset.cwd;
+    if(cwd==='Imágenes')s.push('[data-app=explorer] .xitem[data-n="Capturas de pantalla"]');
+    else s.push('[data-app=explorer] .xnav [data-n="Imágenes"]','[data-app=explorer] .xitem[data-n="Imágenes"]');}
+  if(k==='C1')s.push('.tbtn[data-tb=paint]');
+  if(k==='C3'){const pa=app('paint');if(pa&&!$('.dropdown',pa).hidden)s.push('[data-app=paint] [data-label=saveas]');else s.push('[data-app=paint] [data-act=file]');}
+  s.forEach(q=>$$(q).forEach(e=>e.classList.add('cue-target')));
+}
+
+$$('.tab').forEach(b=>b.addEventListener('click',()=>setMethod(b.dataset.m)));
+$('#reset').addEventListener('click',()=>setMethod(method));
+$('#done').addEventListener('click',e=>{if(e.target.closest('[data-next]'))setMethod(nextM());else if(e.target.closest('[data-again]'))setMethod(method);});
+$('#cues').addEventListener('change',e=>{cuesOn=e.target.checked;try{localStorage.setItem('capt-cues',cuesOn?'1':'0');}catch(_){}renderKeys();applyCues();});
+renderGuide();
+</script>
+
+</body></html>
