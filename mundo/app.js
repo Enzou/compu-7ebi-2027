@@ -42,6 +42,7 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
     cofre: function (i, rar, nom) { var c = COFRES[i]; if (P.cof.indexOf(i) < 0) { var n = nivel(); P.cof.push(i); guarda(); botin(c, rar, nom); pinta(); subio(n); } },
     vuelo: function (e) { document.body.dataset.v = e; viento(e === 'cae' ? .16 : e === 'vuela' ? .06 : e === 'bus' ? .03 : 0); $('#bSalto').textContent = e === 'cae' ? 'Abrir' : 'Saltar'; $('#tirarse').hidden = e !== 'bus'; if (e === 'cae') pista(toca ? 'Guiate con la palanca. Tocá Abrir para el planeador.' : 'Guiate con W A S D. Shift acelera y Espacio abre el planeador.'); if (e === 'vuela') pista(''); },
     item: function (n, t) { var b = $('#obj' + n); b.classList.remove('uso'); void b.offsetWidth; b.classList.add('uso'); $('#obj2').setAttribute('aria-pressed', t); },
+    habla: function (n, d) { pista(n + ': ' + d); son('ok'); },
     radar: function (d) { pista(d == null ? 'Ya abriste todos los cofres.' : 'Cofre más cercano: ' + d + ' m. Seguí el rayo celeste.'); },
     aterrizo: function () { pista('Buscá el rayo amarillo: ahí está tu misión.'); }
   }) : null; } catch (e) { console.error(e); W = null; }
@@ -148,16 +149,16 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
 
   /* ── Trajes ── */
   function trajes() {
-    var n = nivel(), g = h('div', { class: 'trajes' }); TRAJES.forEach(function (t, i) {
-      var ok = n >= t.niv; g.append(h('button', { type: 'button', class: 'traje ' + t.r + (P.traje === i ? ' sel' : ''), disabled: !ok, 'aria-pressed': P.traje === i, on: { click: function () { P.traje = i; guarda(); son('ok'); if (W) { W.traje(i); W.baila(); } trajes(); } } }, h('i', { class: 'mu', style: '--a:' + t.c[0] + ';--b:' + t.c[1] + ';--d:' + t.c[2] + ';--p:' + t.piel + ';--h:' + t.pelo }, h('u'), h('s')), h('b', { txt: t.n }), h('span', { txt: ok ? (P.traje === i ? 'Puesto' : 'Tocá para usarlo') : 'Se abre en el nivel ' + t.niv })));
+    var n = nivel(), g = h('div', { class: 'trajes' }); TRAJES.map(function (t, i) { return i; }).sort(function (a, b) { return TRAJES[a].niv - TRAJES[b].niv || a - b; }).forEach(function (i) { var t = TRAJES[i];
+      var ok = n >= t.niv; g.append(h('button', { type: 'button', class: 'traje ' + t.r + (P.traje === i ? ' sel' : ''), disabled: !ok, 'aria-pressed': P.traje === i, on: { click: function () { P.traje = i; guarda(); son('ok'); if (W) { W.traje(i); W.baila(); } trajes(); } } }, h('img', { class: 'mu', src: 'trajes/' + i + '.webp', alt: '', width: 300, height: 380 }), h('b', { txt: t.n }), h('span', { txt: ok ? (P.traje === i ? 'Puesto' : 'Tocá para usarlo') : 'Se abre en el nivel ' + t.niv })));
     });
     abre('trajes-p', [h('header', {}, h('h2', { id: 'ptit', txt: 'Trajes' }), X()), h('p', { class: 'nota', txt: 'Estás en el nivel ' + n + '. Cada misión y cada cofre dan XP.' }), g]);
   }
 
   /* ── Código de progreso: 46 misiones × 2 bits + 64 cofres + traje + control ── */
   var AB = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  function codigo() { var b = 0n; MISIONES.forEach(function (m) { b = b * 4n + BigInt(P.est[m.id] || 0); }); COFRES.forEach(function (c, i) { b = b * 2n + (P.cof.indexOf(i) > -1 ? 1n : 0n); }); b = b * 8n + BigInt(P.traje); b = b * 1021n + (b % 1021n); var s = ''; for (var i = 0; i < 36; i++) { s = AB[Number(b % 32n)] + s; b /= 32n; } return s.match(/.{4}/g).join('-'); }
-  function carga(t) { t = t.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); var nc = t.length === 28 ? 32 : 64; if (t.length !== 28 && t.length !== 36) return false; var b = 0n; /* 28 letras: códigos de cuando había 32 cofres */ for (var i = 0; i < t.length; i++) { var k = AB.indexOf(t[i]); if (k < 0) return false; b = b * 32n + BigInt(k); } var c = b % 1021n; b /= 1021n; if (b % 1021n !== c) return false; P.traje = Number(b % 8n); b /= 8n; P.cof = []; for (i = nc - 1; i >= 0; i--) { if (b % 2n) P.cof.push(i); b /= 2n; } P.est = {}; for (i = MISIONES.length - 1; i >= 0; i--) { var e = Number(b % 4n); if (e) P.est[MISIONES[i].id] = e; b /= 4n; } guarda(); return b === 0n; }
+  function codigo() { var b = 0n; MISIONES.forEach(function (m) { b = b * 4n + BigInt(P.est[m.id] || 0); }); COFRES.forEach(function (c, i) { b = b * 2n + (P.cof.indexOf(i) > -1 ? 1n : 0n); }); b = b * 16n + BigInt(P.traje); b = b * 1021n + (b % 1021n); var s = ''; for (var i = 0; i < 40; i++) { s = AB[Number(b % 32n)] + s; b /= 32n; } return s.match(/.{4}/g).join('-'); }
+  function carga(t) { t = t.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); var nc = t.length === 28 ? 32 : 64; var nt = t.length === 40 ? 16n : 8n; if (t.length !== 28 && t.length !== 36 && t.length !== 40) return false; var b = 0n; /* 28 letras: cuando había 32 cofres. 36: cuando había 8 trajes */ for (var i = 0; i < t.length; i++) { var k = AB.indexOf(t[i]); if (k < 0) return false; b = b * 32n + BigInt(k); } var c = b % 1021n; b /= 1021n; if (b % 1021n !== c) return false; P.traje = Number(b % nt); if (!TRAJES[P.traje]) P.traje = 0; b /= nt; P.cof = []; for (i = nc - 1; i >= 0; i--) { if (b % 2n) P.cof.push(i); b /= 2n; } P.est = {}; for (i = MISIONES.length - 1; i >= 0; i--) { var e = Number(b % 4n); if (e) P.est[MISIONES[i].id] = e; b /= 4n; } guarda(); return b === 0n; }
   window._cod = { ver: codigo, carga: carga };
 
   /* ── Carnet ── */

@@ -316,9 +316,28 @@ window.TRAJES = [
  { n:'Pixel', niv:1, r:'comun', c:['#2f7bff','#22304f','#ffd23f'], piel:'#c98a5e', pelo:'#3a2418', acc:'gorro' },
  { n:'Coral', niv:1, r:'comun', c:['#ff5470','#3b2a5c','#4de8e0'], piel:'#f0c09a', pelo:'#7a2f16', acc:'coleta' },
  { n:'Router', niv:3, r:'raro', c:['#22c07a','#143d3a','#b7ff3c'], piel:'#7a4a30', pelo:'#111418', acc:'antenas' },
- { n:'Carpincho', niv:5, r:'raro', c:['#ff8a1f','#5a3a22','#ffd23f'], piel:'#9a6a40', pelo:'#7a4f2c', acc:'carpincho' },
+ { n:'Carpincho', niv:1, r:'raro', c:['#d8530a','#4a5a3a','#ffd23f'], piel:'#9a6a40', pelo:'#6a4628', acc:'carpincho', cuerpo:'carpincho' },
  { n:'Robot literal', niv:8, r:'epico', c:['#9fb4c8','#4a5b70','#38b6ff'], piel:'#c7d5e2', pelo:'#9fb4c8', acc:'robot' },
  { n:'Astronauta', niv:12, r:'epico', c:['#f4f7ff','#c3cce0','#ff6b1a'], piel:'#a86f48', pelo:'#2a1a12', acc:'casco' },
  { n:'Neurona', niv:16, r:'legendario', c:['#7a2bff','#1b1140','#4de8e0'], piel:'#8ff5ee', pelo:'#ff4dd2', acc:'cresta' },
- { n:'Leyenda dorada', niv:20, r:'legendario', c:['#ffc81f','#a86a00','#ffffff'], piel:'#ffdf7a', pelo:'#fff3c0', acc:'corona' }
+ { n:'Leyenda dorada', niv:20, r:'legendario', c:['#ffc81f','#a86a00','#ffffff'], piel:'#ffdf7a', pelo:'#fff3c0', acc:'corona' },
+ /* Se agregan siempre al final (hasta 16): el código de progreso guarda el número de traje */
+ { n:'Cachito', niv:1, r:'epico', c:['#22b8c8','#2f5fb8','#e8483a'], piel:'#f0c22e', pelo:'#7a5a22', acc:'banana', cuerpo:'banana' },
+ { n:'Maite', niv:1, r:'comun', c:['#ffb52e','#2f6fd0','#ff4f6a'], piel:'#7b4a2c', pelo:'#1c120d', acc:'afro', fem:true, ropa:'peto', corto:true },
+ { n:'Vera', niv:1, r:'comun', c:['#4a78b0','#2a2f3d','#f4efe4'], piel:'#e8b48c', pelo:'#6b3a1e', acc:'largo', fem:true, ropa:'abierta', falda:'#b8324a', aro:'#dfe5ea' },
+ { n:'Ada', niv:3, r:'raro', c:['#8a3f5a','#4a3a2e','#d8a13c'], piel:'#f2c8a4', pelo:'#3a2016', acc:'rodete', fem:true, ropa:'abierta', panuelo:'#e8d9b8', botas:true },
+ { n:'Luna', niv:7, r:'epico', c:['#3a3f8f','#20233f','#5fe0d8'], piel:'#c08a5e', pelo:'#15131c', acc:'trenza', fem:true, botas:true },
+ { n:'Grace', niv:10, r:'legendario', c:['#1f8a6a','#e9e4d6','#ffb52e'], piel:'#d9a078', pelo:'#d8452e', acc:'corto', fem:true, ropa:'peto', panuelo:'#ffb52e' }
+];
+
+/* Vecinos de la isla: z = zona, t = número de traje, dice = pista al acercarse */
+window.VECINOS = [
+ { z:'intro', t:8, baila:true, dice:'¡Hola! Buscá los rombos amarillos: cada uno es una misión.' },
+ { z:'m1', t:10, dice:'Antes de compartir una foto, pensá quién la va a poder ver.' },
+ { z:'m2', t:9, dice:'Los mensajes viajan partidos en paquetes y se arman al llegar.' },
+ { z:'m3', t:12, dice:'Con solo ceros y unos se guardan textos, fotos y canciones.' },
+ { z:'m4', t:11, dice:'Si un problema es muy grande, partilo en partes más chicas.' },
+ { z:'m5', t:1, dice:'¿No funciona? Leé el programa paso a paso hasta encontrar el error.' },
+ { z:'m6', t:3, dice:'Una IA aprende de ejemplos. Si faltan ejemplos, se equivoca.' },
+ { z:'m7', t:13, dice:'La primera versión no tiene que ser perfecta. Probala y mejorala.' }
 ];
