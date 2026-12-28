@@ -50,6 +50,13 @@ nav{display:flex;gap:6px;flex-wrap:wrap}nav button{background:none;border:0;font
 .aviso{background:var(--noche);border-bottom:5px solid var(--cian);padding:11px 16px;display:grid;animation:lado .3s ease-out}.aviso b{font:400 23px/1.1 Lilita,Impact}.aviso.cofre{border-color:#ffb020}.aviso.nivel-a{background:var(--am);color:var(--noche);border-color:#fff}.aviso.raro{background:#1268c9}.aviso.epico{background:#7a2bd0}.aviso.legendario{background:#b85a00}
 @keyframes lado{from{transform:translateX(-40px);opacity:0}}
 
+/* Botín del cofre, mira y mouse */
+#botin{--k:#8d99a6;position:fixed;left:50%;bottom:21%;transform:translateX(-50%);z-index:9;width:min(480px,calc(100vw - 28px));background:var(--noche);border-top:8px solid var(--k);padding:16px 24px 18px;text-align:center;cursor:pointer;animation:botin .45s cubic-bezier(.2,1.5,.5,1)}#botin[hidden]{display:none}#botin p{margin:0;font-size:18px;line-height:1.4}#botin h2{font-size:38px;line-height:1.05;margin:2px 0 8px}#botin .rar{font-weight:700;color:var(--k)}#botin .xpm{margin-top:10px;font-weight:700;color:var(--am);font-size:16px}
+#botin.comun{background:var(--noche);--k:#b9c6d2}#botin.raro{--k:#5fb4ff}#botin.epico{--k:#d08bff}#botin.legendario{--k:#ffc44d}@keyframes botin{from{transform:translateX(-50%) translateY(50px) scale(.7);opacity:0}}
+@media(min-width:900px) and (pointer:fine){#botin{left:24px;bottom:auto;top:27%;transform:none;width:350px;text-align:left}@keyframes botin{from{transform:translateX(-60px) scale(.8);opacity:0}}}
+.mira{display:none;position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(5,10,40,.6)}.cap .mira{display:block}.clic{position:absolute;left:50%;top:62px;transform:translateX(-50%);margin:0;font-weight:700;font-size:16px;background:rgba(11,21,80,.72);padding:5px 14px;white-space:nowrap}.cap .clic{display:none}@media(pointer:coarse){.clic{display:none}}
+#sens{width:200px;accent-color:#1268c9;min-height:32px}.inv{display:flex;gap:8px;align-items:center}.inv input{width:22px;height:22px}.jugar:disabled{background:#c7cee6;box-shadow:0 7px 0 #8b96bd;cursor:progress}
+
 /* Objetos, contadores, altura y ómnibus */
 #hud .nivel{display:flex}
 .conteo{position:absolute;right:206px;top:14px;margin:0;padding:0;list-style:none;display:grid;gap:5px}.conteo li{display:flex;align-items:center;justify-content:flex-end;gap:7px;background:rgba(11,21,80,.72);padding:3px 11px;font:400 23px/1.2 Lilita,Impact;transform:skewX(-8deg)}.conteo svg{width:21px;height:21px;fill:#d9a6ff}.conteo li:nth-child(2) svg{fill:var(--am)}.conteo li:nth-child(3) svg{fill:#ffb020}.conteo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

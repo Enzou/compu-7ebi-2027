@@ -1,6 +1,6 @@
 /* APLICACIÓN: progreso, pantallas, misiones, mapa, trajes y carnet. */
-/* Se espera la tipografía porque los carteles 3D se dibujan con ella. */
-Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () {
+/* Se esperan la tipografía (los carteles 3D se dibujan con ella) y las texturas. */
+Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promise(function (r) { setTimeout(r, 2500); })]), window.THREE && !/[?&]sin3d/.test(location.search) ? Isla.carga().catch(function () {}) : 0]).then(function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var MI = {}; MISIONES.forEach(function (m) { MI[m.id] = m; }); var ZO = {}; ZONAS.forEach(function (z) { ZO[z.id] = z; });
@@ -27,7 +27,7 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
 
   /* ── Sonido ── */
   var ac, tono = function (f, t, d, tipo, v) { if (!D.sonido) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var o = ac.createOscillator(), g = ac.createGain(), a = ac.currentTime + t; o.type = tipo || 'triangle'; o.frequency.setValueAtTime(f, a); g.gain.setValueAtTime(v || .12, a); g.gain.exponentialRampToValueAtTime(.001, a + d); o.connect(g).connect(ac.destination); o.start(a); o.stop(a + d); } catch (e) {} };
-  var son = function (n) { ({ salto: function () { tono(300, 0, .12, 'sine', .07); tono(430, .05, .1, 'sine', .06); }, abre: function () { tono(180, 0, .25, 'triangle', .14); tono(420, .06, .2, 'sine', .08); }, tramp: function () { [260, 390, 580, 870].forEach(function (f, i) { tono(f, i * .05, .16, 'sine', .1); }); }, bocina: function () { tono(330, 0, .22, 'sawtooth', .06); tono(415, 0, .22, 'sawtooth', .05); tono(330, .3, .45, 'sawtooth', .06); tono(415, .3, .45, 'sawtooth', .05); }, aterriza: function () { tono(110, 0, .16, 'sine', .18); }, ok: function () { tono(660, 0, .1); tono(990, .07, .14); }, mal: function () { tono(210, 0, .16, 'square', .045); tono(165, .1, .2, 'square', .045); }, cofre: function () { [523, 659, 784, 1047].forEach(function (f, i) { tono(f, i * .07, .22); }); }, gana: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tono(f, i * .1, .32); }); }, clic: function () { tono(520, 0, .05, 'sine', .05); } }[n] || function () {})(); };
+  var son = function (n, v) { ({ traba: function () { tono(150, 0, .07, 'square', .05); tono(110, .12, .07, 'square', .05); tono(190, .24, .12, 'square', .06); }, brillo: function () { var k = Math.max(.004, .035 * (v || 0) * (v || 0)); tono(1320, 0, .5, 'sine', k); tono(1760, .12, .5, 'sine', k); tono(1980, .26, .7, 'sine', k * .8); }, salto: function () { tono(300, 0, .12, 'sine', .07); tono(430, .05, .1, 'sine', .06); }, abre: function () { tono(180, 0, .25, 'triangle', .14); tono(420, .06, .2, 'sine', .08); }, tramp: function () { [260, 390, 580, 870].forEach(function (f, i) { tono(f, i * .05, .16, 'sine', .1); }); }, bocina: function () { tono(330, 0, .22, 'sawtooth', .06); tono(415, 0, .22, 'sawtooth', .05); tono(330, .3, .45, 'sawtooth', .06); tono(415, .3, .45, 'sawtooth', .05); }, aterriza: function () { tono(110, 0, .16, 'sine', .18); }, ok: function () { tono(660, 0, .1); tono(990, .07, .14); }, mal: function () { tono(210, 0, .16, 'square', .045); tono(165, .1, .2, 'square', .045); }, cofre: function () { [523, 659, 784, 1047].forEach(function (f, i) { tono(f, i * .07, .22); }); }, gana: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tono(f, i * .1, .32); }); }, clic: function () { tono(520, 0, .05, 'sine', .05); } }[n] || function () {})(); };
 
   /* Viento: ruido filtrado mientras se cae o se planea */
   var vie, viento = function (v) { try { if (!vie) { if (!v || !D.sonido) return; tono(1, 0, .01, 'sine', .001); var n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), s = ac.createBufferSource(), f = ac.createBiquadFilter(); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = .6; vie = ac.createGain(); vie.gain.value = 0; s.connect(f).connect(vie).connect(ac.destination); s.start(); } vie.gain.setTargetAtTime(D.sonido ? v : 0, ac.currentTime, .25); } catch (e) {} };
@@ -36,15 +36,19 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
   /* ── Mundo ── */
   var toca = matchMedia('(pointer:coarse)').matches, enMundo = false, W = null, volado = false;
   try { W = window.THREE && !par.has('sin3d') ? Isla.crear($('#c'), {
-    cerca: function (id) { var b = $('#accion'); b.hidden = !id; if (id) { b.innerHTML = ''; b.append(h('kbd', { txt: 'E' }), h('span', {}, h('small', { txt: P.est[id] ? 'Repetir misión' : 'Jugar misión' }), MI[id].n)); } },
+    cerca: function (id) { var b = $('#accion'); b.hidden = !id; if (id && id.indexOf('cofre:') === 0) { b.innerHTML = ''; b.append(h('kbd', { txt: 'E' }), h('span', {}, 'Abrir cofre')); } else if (id) { b.innerHTML = ''; b.append(h('kbd', { txt: 'E' }), h('span', {}, h('small', { txt: P.est[id] ? 'Repetir misión' : 'Jugar misión' }), MI[id].n)); } },
     abrir: function (id) { mision(id); }, sonido: son,
-    cofre: function (i) { var c = COFRES[i]; if (P.cof.indexOf(i) < 0) { var n = nivel(); P.cof.push(i); guarda(); son('cofre'); avisar(c[1], c[2] + ' (+15 XP)', 'cofre'); pinta(); subio(n); } },
+    mouse: function (c) { document.body.classList.toggle('cap', c); if (c && !D.mouse) { D.mouse = 1; guarda(); pista('Mové el mouse para mirar. Esc lo suelta.'); } },
+    cofre: function (i, rar, nom) { var c = COFRES[i]; if (P.cof.indexOf(i) < 0) { var n = nivel(); P.cof.push(i); guarda(); botin(c, rar, nom); pinta(); subio(n); } },
     vuelo: function (e) { document.body.dataset.v = e; viento(e === 'cae' ? .16 : e === 'vuela' ? .06 : e === 'bus' ? .03 : 0); $('#bSalto').textContent = e === 'cae' ? 'Abrir' : 'Saltar'; $('#tirarse').hidden = e !== 'bus'; if (e === 'cae') pista(toca ? 'Guiate con la palanca. Tocá Abrir para el planeador.' : 'Guiate con W A S D. Shift acelera y Espacio abre el planeador.'); if (e === 'vuela') pista(''); },
     item: function (n, t) { var b = $('#obj' + n); b.classList.remove('uso'); void b.offsetWidth; b.classList.add('uso'); $('#obj2').setAttribute('aria-pressed', t); },
     radar: function (d) { pista(d == null ? 'Ya abriste todos los cofres.' : 'Cofre más cercano: ' + d + ' m. Seguí el rayo celeste.'); },
     aterrizo: function () { pista('Buscá el rayo amarillo: ahí está tu misión.'); }
   }) : null; } catch (e) { console.error(e); W = null; }
   if (!W) document.body.classList.add('sin3d');
+  function botin(c, rar, nom) { var b = $('#botin'); b.innerHTML = ''; b.className = ['comun', 'raro', 'epico', 'legendario'][rar || 0]; b.append(h('p', { class: 'rar', txt: 'Cofre ' + (nom || 'Común').toLowerCase() }), h('h2', { txt: c[1] }), h('p', { txt: c[2] }), h('p', { class: 'xpm', txt: '+15 XP. Quedó en tu glosario.' })); b.hidden = false; clearTimeout(botin.t); botin.t = setTimeout(function () { b.hidden = true; }, 9000); }
+  $('#botin').onclick = function () { this.hidden = true; };
+  var ajusta = function () { if (W) W.mouse(D.sens || 1, D.inv); }; ajusta();
   var pista = function (t) { var p = $('#pista'); p.textContent = t; clearTimeout(pista.t); pista.t = setTimeout(function () { p.textContent = ''; }, 7000); };
 
   function pinta() {
@@ -64,7 +68,7 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
   /* ── Paneles ── */
   var velo = $('#velo'), panel = $('#panel'), foco, alCerrar;
   function abre(cl, nodos, fin) { if (velo.hidden) foco = document.activeElement; panel.className = cl; panel.innerHTML = ''; panel.append.apply(panel, nodos.filter(Boolean)); velo.hidden = false; alCerrar = fin; panel.scrollTop = 0; if (W) W.permite(false); var f = $('#ptit', panel); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); } }
-  function cierra() { if (velo.hidden) return; if (window.speechSynthesis) speechSynthesis.cancel(); velo.hidden = true; panel.innerHTML = ''; if (W) W.permite(true); var f = alCerrar; alCerrar = null; if (f) f(); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); if (enMundo && document.activeElement) document.activeElement.blur(); }
+  function cierra() { if (velo.hidden) return; if (window.speechSynthesis) speechSynthesis.cancel(); velo.hidden = true; panel.innerHTML = ''; if (W) { W.permite(true); if (enMundo) W.captura(); } var f = alCerrar; alCerrar = null; if (f) f(); if (foco && foco.isConnected) foco.focus({ preventScroll: true }); if (enMundo && document.activeElement) document.activeElement.blur(); }
   var X = function () { return h('button', { type: 'button', class: 'cerrar', 'aria-label': 'Cerrar', txt: '×', on: { click: cierra } }); };
   velo.addEventListener('pointerdown', function (e) { if (e.target === velo && !/mision/.test(panel.className)) cierra(); });
   addEventListener('keydown', function (e) {
@@ -178,9 +182,10 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
     var f = function (a, b) { return h('div', {}, h('dt', { txt: a }), h('dd', { txt: b })); };
     abre('ayuda', [h('header', {}, h('h2', { id: 'ptit', txt: 'Cómo se juega' }), X()),
       h('p', { txt: 'El ómnibus volador cruza la isla. Tirate donde quieras, caminá hasta un rombo amarillo y resolvé la misión. Cuando completás todas las de una zona, la tormenta se va.' }),
-      h('dl', { class: 'teclas' }, f('W A S D o flechas', 'Caminar'), f('Shift', 'Correr'), f('Espacio', 'Tirarse del ómnibus, abrir el planeador y saltar'), f('1', 'Trampolín: te lanza al aire y volvés a planear'), f('2', 'Patineta voladora para ir más rápido'), f('3', 'Radar: marca el cofre más cercano'), f('E', 'Jugar la misión que tenés al lado'), f('M', 'Abrir el mapa y volar a otra zona'), f('4 o B', 'Bailar'), f('Arrastrar', 'Mirar alrededor'), f('En el celular', 'Palanca a la izquierda, saltar a la derecha')),
-      h('h3', { txt: 'Estrellas y cofres' }), h('p', { txt: 'Con 1 error o ninguno ganás 3 estrellas. Los cofres dorados esconden palabras del glosario.' }),
+      h('dl', { class: 'teclas' }, f('W A S D o flechas', 'Caminar'), f('Shift', 'Correr'), f('Espacio', 'Tirarse del ómnibus, abrir el planeador y saltar'), f('1', 'Trampolín: te lanza al aire y volvés a planear'), f('2', 'Patineta voladora para ir más rápido'), f('3', 'Radar: marca el cofre más cercano'), f('Mouse', 'Mirar alrededor. Hacé clic en la isla para usarlo y Esc para soltarlo'), f('E o clic', 'Jugar la misión o abrir el cofre que tenés al lado'), f('Rueda', 'Acercar o alejar la cámara'), f('M', 'Abrir el mapa y volar a otra zona'), f('4 o B', 'Bailar'), f('En el celular', 'Palanca a la izquierda, saltar a la derecha y arrastrar para mirar')),
+      h('h3', { txt: 'Estrellas y cofres' }), h('p', { txt: 'Con 1 error o ninguno ganás 3 estrellas. Los cofres brillan y suenan cuando te acercás. Cada uno esconde una palabra del glosario.' }),
       W ? h('div', { class: 'fila-b' }, h('label', { for: 'cal', txt: 'Calidad gráfica' }), h('select', { id: 'cal', on: { change: function () { W.calidad(+this.value); } } }, [[2, 'Alta'], [1, 'Media'], [0, 'Baja, para equipos lentos']].map(function (o) { return h('option', { value: o[0], txt: o[1], selected: W.calidad() === o[0] }); }))) : null,
+      W ? h('div', { class: 'fila-b' }, h('label', { for: 'sens', txt: 'Sensibilidad del mouse' }), h('input', { id: 'sens', type: 'range', min: '0.3', max: '2.5', step: '0.1', value: D.sens || 1, on: { input: function () { D.sens = +this.value; guarda(); ajusta(); } } }), h('label', { class: 'inv' }, h('input', { type: 'checkbox', checked: !!D.inv, on: { change: function () { D.inv = this.checked; guarda(); ajusta(); } } }), 'Invertir arriba y abajo')) : null,
       h('p', { class: 'nota', txt: 'También se puede jugar sin la isla 3D: abrí Misiones y elegí del mapa.' }), h('p', { class: 'nota', txt: 'Tu progreso queda en este navegador. No se envía a ningún lado.' })]);
   }
 
@@ -190,11 +195,10 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
     enMundo = true; document.body.className = 'mundo'; $('#lobby').hidden = true; $('#hud').hidden = false; W.modo('mundo'); W.permite(true); $('.accion').hidden = true;
     if (x == null) { var s = sug(), p = s ? Isla.PUN[s.id] : { x: 0, z: 0 }; W.sube(p.x, p.z); son('bocina'); pista('Elegí dónde caer. El rayo amarillo marca tu misión.'); } else W.vuela(x, z); if (document.activeElement) document.activeElement.blur(); pinta();
   }
-  $('#jugar').onclick = function () { son('clic'); entra(); };
+  $('#jugar').onclick = function () { son('clic'); entra(); if (W) W.captura(); };
   $('#bInicio').onclick = function () { enMundo = false; document.body.className = 'lobby'; $('#hud').hidden = true; viento(0); $('#lobby').hidden = false; W.modo('lobby'); pinta(); };
   var IR = { mapa: function () { mapa(); }, trajes: trajes, carnet: carnet, ayuda: ayuda }; $$('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { son('clic'); IR[b.dataset.ir](); }); });
-  $('#mini').onclick = function () { mapa(); }; $('#sigue').onclick = function () { var s = sug(); mapa(s ? s.mochila ? 'moch' : s.z : null); }; $('#accion').onclick = function () { if (W && cercaId()) mision(cercaId()); };
-  function cercaId() { var j = W.jugador, m = 3.6, r = null; for (var k in Isla.PUN) { var d = Math.hypot(Isla.PUN[k].x - j.x, Isla.PUN[k].z - j.z); if (d < m) { m = d; r = k; } } return r; }
+  $('#mini').onclick = function () { mapa(); }; $('#sigue').onclick = function () { var s = sug(); mapa(s ? s.mochila ? 'moch' : s.z : null); }; $('#accion').onclick = function () { W.actua(); };
   $$('.objetos button').forEach(function (b, i) { b.onclick = function () { W.usa(i + 1); this.blur(); }; }); $('#tirarse').onclick = function () { W.salta(); this.blur(); }; $('#bBus').onclick = function () { entra(); }; var bs = $('#bSon'), psn = function () { bs.setAttribute('aria-pressed', D.sonido); bs.textContent = D.sonido ? 'Sonido: sí' : 'Sonido: no'; }; bs.onclick = function () { D.sonido = !D.sonido; guarda(); psn(); this.blur(); }; psn();
 
   if (W) {
@@ -212,7 +216,8 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
       var y = ((W.camara() % 6.2832) + 6.2832) % 6.2832; $('.brujula b').textContent = RU[Math.round(y / (Math.PI / 4)) % 8]; if (s) { var an = Math.atan2(-(Isla.PUN[s.id].x - j.x), -(Isla.PUN[s.id].z - j.z)), df = Math.atan2(Math.sin(y - an), Math.cos(y - an)); $('.brujula div').style.left = Math.max(2, Math.min(98, 50 + df / 1.6 * 50)) + '%'; }
       var lu = '', z = ZONAS.find(function (z) { var o = Isla.LUG[z.id]; return Math.hypot(o.x - j.x, o.z - j.z) < 27; }); lu = z ? z.n : 'Tierra de nadie'; if (lu !== ult) { ult = lu; $('#lugar').textContent = lu; }
     }, 125);
-  } else { $('#jugar').textContent = 'Ver misiones'; }
+  }
+  $('#jugar').disabled = false; $('#jugar').textContent = W ? '¡A la isla!' : 'Ver misiones';
 
   window._app = { W: W, mision: mision, mapa: mapa, trajes: trajes, carnet: carnet, entra: entra, P: function () { return P; }, pinta: pinta };
   if (W) W.traje(P.traje); pinta();
