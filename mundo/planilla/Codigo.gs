@@ -3,6 +3,7 @@
  * Se pega en Extensiones → Apps Script de una planilla de Google Sheets.
  * Los datos quedan solo en esa planilla. Al sitio web se le devuelve únicamente
  * el progreso de quien entra con su código y PIN: nunca nombres ni datos de otros.
+ * @OnlyCurrentDoc  (el permiso alcanza solo a esta planilla, no al resto de tu Drive)
  */
 var MISIONES = [
   ["i1","Aterrizaje","Módulo introductorio","1","¿Qué es la Ciencia de la Computación?"],
