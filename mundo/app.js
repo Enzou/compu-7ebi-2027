@@ -154,10 +154,10 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
     abre('trajes-p', [h('header', {}, h('h2', { id: 'ptit', txt: 'Trajes' }), X()), h('p', { class: 'nota', txt: 'Estás en el nivel ' + n + '. Cada misión y cada cofre dan XP.' }), g]);
   }
 
-  /* ── Código de progreso: 46 misiones × 2 bits + 32 cofres + traje + control ── */
+  /* ── Código de progreso: 46 misiones × 2 bits + 64 cofres + traje + control ── */
   var AB = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  function codigo() { var b = 0n; MISIONES.forEach(function (m) { b = b * 4n + BigInt(P.est[m.id] || 0); }); COFRES.forEach(function (c, i) { b = b * 2n + (P.cof.indexOf(i) > -1 ? 1n : 0n); }); b = b * 8n + BigInt(P.traje); b = b * 1021n + (b % 1021n); var s = ''; for (var i = 0; i < 28; i++) { s = AB[Number(b % 32n)] + s; b /= 32n; } return s.match(/.{4}/g).join('-'); }
-  function carga(t) { t = t.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); if (t.length !== 28) return false; var b = 0n; for (var i = 0; i < 28; i++) { var k = AB.indexOf(t[i]); if (k < 0) return false; b = b * 32n + BigInt(k); } var c = b % 1021n; b /= 1021n; if (b % 1021n !== c) return false; P.traje = Number(b % 8n); b /= 8n; P.cof = []; for (i = COFRES.length - 1; i >= 0; i--) { if (b % 2n) P.cof.push(i); b /= 2n; } P.est = {}; for (i = MISIONES.length - 1; i >= 0; i--) { var e = Number(b % 4n); if (e) P.est[MISIONES[i].id] = e; b /= 4n; } guarda(); return b === 0n; }
+  function codigo() { var b = 0n; MISIONES.forEach(function (m) { b = b * 4n + BigInt(P.est[m.id] || 0); }); COFRES.forEach(function (c, i) { b = b * 2n + (P.cof.indexOf(i) > -1 ? 1n : 0n); }); b = b * 8n + BigInt(P.traje); b = b * 1021n + (b % 1021n); var s = ''; for (var i = 0; i < 36; i++) { s = AB[Number(b % 32n)] + s; b /= 32n; } return s.match(/.{4}/g).join('-'); }
+  function carga(t) { t = t.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); var nc = t.length === 28 ? 32 : 64; if (t.length !== 28 && t.length !== 36) return false; var b = 0n; /* 28 letras: códigos de cuando había 32 cofres */ for (var i = 0; i < t.length; i++) { var k = AB.indexOf(t[i]); if (k < 0) return false; b = b * 32n + BigInt(k); } var c = b % 1021n; b /= 1021n; if (b % 1021n !== c) return false; P.traje = Number(b % 8n); b /= 8n; P.cof = []; for (i = nc - 1; i >= 0; i--) { if (b % 2n) P.cof.push(i); b /= 2n; } P.est = {}; for (i = MISIONES.length - 1; i >= 0; i--) { var e = Number(b % 4n); if (e) P.est[MISIONES[i].id] = e; b /= 4n; } guarda(); return b === 0n; }
   window._cod = { ver: codigo, carga: carga };
 
   /* ── Carnet ── */
