@@ -1,6 +1,6 @@
 /* APLICACIÓN: progreso, pantallas, misiones, mapa, trajes y carnet. */
 /* Se esperan la tipografía (los carteles 3D se dibujan con ella) y las texturas. */
-Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promise(function (r) { setTimeout(r, 2500); })]), window.THREE && !/[?&]sin3d/.test(location.search) ? Isla.carga().catch(function () {}) : 0]).then(function () {
+Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').catch(function () {}) : 0, new Promise(function (r) { setTimeout(r, 2500); })]), window.THREE && !/[?&]sin3d/.test(location.search) ? Isla.carga().catch(function () {}) : 0]).then(function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var MI = {}; MISIONES.forEach(function (m) { MI[m.id] = m; }); var ZO = {}; ZONAS.forEach(function (z) { ZO[z.id] = z; });
@@ -11,7 +11,8 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
   if (!D || !D.perfiles) D = { activo: 'Jugador 1', perfiles: {}, sonido: true };
   var nuevo = function () { return { est: {}, cof: [], traje: 0, notas: {} }; };
   var P = D.perfiles[D.activo] = D.perfiles[D.activo] || nuevo();
-  var guarda = function () { try { localStorage.setItem(CL, JSON.stringify(D)); } catch (e) {} };
+  var CU = null, guarda = function () { try { localStorage.setItem(CL, JSON.stringify(D)); } catch (e) {} if (CU) CU.cambio(); };
+  var apodo = function () { return D.activo.replace(/^@/, ''); };
   var xp = function () { var s = P.cof.length * 15; for (var k in P.est) if (MI[k]) s += 60 + 20 * P.est[k]; return s; }, PN = 250;
   var nivel = function () { return 1 + Math.floor(xp() / PN); };
   var deZona = function (z) { return MISIONES.filter(function (m) { return m.z === z && !m.mochila; }); }, moch = MISIONES.filter(function (m) { return m.mochila; });
@@ -54,10 +55,10 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
 
   function pinta() {
     var n = nivel(), s = sug();
-    $$('.hexa').forEach(function (e) { e.textContent = n; }); $$('.apodo').forEach(function (e) { e.textContent = D.activo; }); $$('.xp u').forEach(function (e) { e.style.width = (xp() % PN) / PN * 100 + '%'; });
+    $$('.hexa').forEach(function (e) { e.textContent = n; }); $$('.apodo').forEach(function (e) { e.textContent = apodo(); }); $$('.xp u').forEach(function (e) { e.style.width = (xp() % PN) / PN * 100 + '%'; });
     $('.cuenta').textContent = hechas(MISIONES) + ' de ' + MISIONES.length + ' misiones · ' + P.cof.length + ' de ' + COFRES.length + ' cofres';
     var g = $('#suger'); g.innerHTML = '';
-    if (s) g.append(h('p', { class: 'et', txt: semana && semana < 37 && !P.sigue ? 'Misión de esta semana' : 'Tu próxima misión' }), h('h2', { txt: s.n }), h('p', { txt: s.t }), h('p', { class: 'dz', style: '--z:' + ZO[s.z].col, txt: s.mochila ? 'Campamento Mochila' : ZO[s.z].n }), h('button', { type: 'button', class: 'btn sec', txt: 'Jugar solo esta misión', on: { click: function () { mision(s.id); } } }));
+    if (s) g.append(h('p', { class: 'et', txt: semana && semana < 37 && !P.sigue ? 'Misión de esta semana' : 'Tu próxima misión' }), h('h2', { txt: s.n }), h('p', { txt: s.t }), h('p', { class: 'dz', style: '--z:' + ZO[s.z].col, txt: s.mochila ? 'Campamento Mochila' : ZO[s.z].n }), h('button', { type: 'button', class: 'btn sec', txt: 'Jugar solo esta misión', on: { click: function () { conCuenta(function () { mision(s.id); }); } } }));
     else g.append(h('h2', { txt: '¡Isla despejada!' }), h('p', { txt: 'Completaste todas las misiones. Podés repetirlas para sumar estrellas.' }));
     var q = $('#sigue'); q.innerHTML = ''; if (s) q.append(h('small', { txt: s.mochila ? 'Campamento Mochila' : ZO[s.z].n }), h('b', { txt: s.n }), h('span', { id: 'dist' })); q.hidden = !s;
     var tz = ZONAS.filter(function (z) { var l = deZona(z.id); return hechas(l) < l.length; }).length, no = MISIONES.filter(function (m) { return !m.mochila; }), nh = hechas(no);
@@ -104,7 +105,7 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
       q.focus({ preventScroll: true });
     }
     function fin() {
-      var est = err <= 1 ? 3 : err <= 4 ? 2 : 1, antes = P.est[id] || 0, nv = nivel(), x0 = xp(); P.est[id] = Math.max(antes, est); if (P.sigue === id) delete P.sigue; guarda();
+      var est = err <= 1 ? 3 : err <= 4 ? 2 : 1, antes = P.est[id] || 0, nv = nivel(), x0 = xp(); P.est[id] = Math.max(antes, est); P.reg = P.reg || {}; var rg = P.reg[id], hoy = new Date(); P.reg[id] = rg ? [rg[0] + 1, Math.min(rg[1], err), rg[2]] : [1, err, hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2)]; if (P.sigue === id) delete P.sigue; guarda();
       var gan = xp() - x0, zl = deZona(m.z), limpia = !antes && !m.mochila && hechas(zl) === zl.length, s = sug();
       son('gana'); pinta(); if (W) { W.festeja(); W.baila(); }
       panel.classList.add('gano'); var premios = h('div', { class: 'premios' }); subio(nv, function (a, b, c) { premios.append(h('p', { class: c }, h('b', { txt: a }), b ? h('span', { txt: b }) : null)); });
@@ -162,20 +163,21 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
   window._cod = { ver: codigo, carga: carga };
 
   /* ── Carnet ── */
-  function carnet() {
+  function carnet() { var conCta = D.activo[0] === '@';
     var ap = h('input', { id: 'apodo', maxlength: 18, value: D.activo, autocomplete: 'off' }), cod = h('input', { id: 'codin', placeholder: 'Pegá acá un código', autocomplete: 'off', spellcheck: 'false' }), cg = codigo();
-    var otros = Object.keys(D.perfiles), sel = h('select', { id: 'perfil', on: { change: function () { D.activo = this.value; P = D.perfiles[D.activo]; guarda(); if (W) W.traje(P.traje); pinta(); carnet(); } } }, otros.map(function (n) { return h('option', { value: n, txt: n, selected: n === D.activo }); }));
+    var otros = Object.keys(D.perfiles).filter(function (n) { return n[0] !== '@'; }), sel = h('select', { id: 'perfil', on: { change: function () { D.activo = this.value; P = D.perfiles[D.activo]; guarda(); if (W) W.traje(P.traje); pinta(); carnet(); } } }, otros.map(function (n) { return h('option', { value: n, txt: n, selected: n === D.activo }); }));
     var notas = []; MISIONES.forEach(function (m) { var n = P.notas[m.id]; if (n) for (var k in n) notas.push(h('div', {}, h('dt', { txt: k }), h('dd', { txt: n[k] }))); });
-    abre('carnet', [h('header', {}, h('h2', { id: 'ptit', txt: 'Carnet de ' + D.activo }), X()),
+    abre('carnet', [h('header', {}, h('h2', { id: 'ptit', txt: 'Carnet de ' + apodo() }), X()),
       h('div', { class: 'cifras' }, h('p', {}, h('b', { txt: nivel() }), 'nivel'), h('p', {}, h('b', { txt: hechas(MISIONES) + '/' + MISIONES.length }), 'misiones'), h('p', {}, h('b', { txt: Object.keys(P.est).reduce(function (s, k) { return s + P.est[k]; }, 0) }), 'estrellas'), h('p', {}, h('b', { txt: P.cof.length + '/' + COFRES.length }), 'cofres')),
       h('div', { class: 'zonas' }, ZONAS.map(function (z) { var l = deZona(z.id), n = hechas(l); return h('div', { style: '--z:' + z.col }, h('span', { txt: z.n }), h('i', {}, h('u', { style: 'width:' + n / l.length * 100 + '%' })), h('b', { txt: n + '/' + l.length })); })),
       notas.length ? h('section', { class: 'misnotas' }, h('h3', { txt: 'Lo que escribí' }), h('dl', {}, notas)) : null,
       P.cof.length ? h('section', { class: 'glos' }, h('h3', { txt: 'Mi glosario' }), h('dl', {}, P.cof.slice().sort(function (a, b) { return a - b; }).map(function (i) { return h('div', {}, h('dt', { txt: COFRES[i][1] }), h('dd', { txt: COFRES[i][2] })); }))) : null,
-      h('section', { class: 'noimp' }, h('h3', { txt: 'Seguir en otra computadora' }), h('p', { txt: 'Copiá este código y cargalo en el otro equipo. Guarda misiones, estrellas, cofres y traje. Lo que escribiste no viaja en el código.' }), h('p', { class: 'cod', txt: cg }),
-        h('div', { class: 'fila-b' }, h('button', { type: 'button', class: 'btn', txt: 'Copiar código', on: { click: function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText(cg) : Promise.reject()).then(function () { b.textContent = 'Copiado'; }, function () { getSelection().selectAllChildren($('.cod', panel)); b.textContent = 'Seleccionado: usá Ctrl + C'; }); } } }), h('button', { type: 'button', class: 'btn sec', txt: 'Imprimir o guardar PDF', on: { click: function () { print(); } } })),
-        h('form', { class: 'fila-b', on: { submit: function (e) { e.preventDefault(); var previo = JSON.stringify([P.est, P.cof, P.traje]); if (carga(cod.value)) { if (W) W.traje(P.traje); pinta(); carnet(); $('#cerr').textContent = 'Progreso cargado.'; $('#cerr').className = 'bien-t'; } else { var a = JSON.parse(previo); P.est = a[0]; P.cof = a[1]; P.traje = a[2]; guarda(); $('#cerr').textContent = 'Ese código no es válido. Revisá que esté completo.'; } } } }, h('label', { for: 'codin', txt: 'Cargar un código' }), cod, h('button', { class: 'btn sec', txt: 'Cargar' })), h('p', { id: 'cerr', role: 'alert' })),
+      h('section', { class: 'noimp' }, h('h3', { txt: conCta ? 'Guardar tu carnet' : 'Seguir en otra computadora' }), conCta ? h('p', { txt: 'En otra computadora entrá con el mismo código y PIN: tu avance ya está ahí.' }) : h('p', { txt: 'Copiá este código y cargalo en el otro equipo. Guarda misiones, estrellas, cofres y traje. Lo que escribiste no viaja en el código.' }), conCta ? null : h('p', { class: 'cod', txt: cg }),
+        h('div', { class: 'fila-b' }, conCta ? null : h('button', { type: 'button', class: 'btn', txt: 'Copiar código', on: { click: function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText(cg) : Promise.reject()).then(function () { b.textContent = 'Copiado'; }, function () { getSelection().selectAllChildren($('.cod', panel)); b.textContent = 'Seleccionado: usá Ctrl + C'; }); } } }), h('button', { type: 'button', class: 'btn sec', txt: 'Imprimir o guardar PDF', on: { click: function () { print(); } } })),
+        conCta ? null : h('form', { class: 'fila-b', on: { submit: function (e) { e.preventDefault(); var previo = JSON.stringify([P.est, P.cof, P.traje]); if (carga(cod.value)) { if (W) W.traje(P.traje); pinta(); carnet(); $('#cerr').textContent = 'Progreso cargado.'; $('#cerr').className = 'bien-t'; } else { var a = JSON.parse(previo); P.est = a[0]; P.cof = a[1]; P.traje = a[2]; guarda(); $('#cerr').textContent = 'Ese código no es válido. Revisá que esté completo.'; } } } }, h('label', { for: 'codin', txt: 'Cargar un código' }), cod, h('button', { class: 'btn sec', txt: 'Cargar' })), h('p', { id: 'cerr', role: 'alert' })),
+      CU && CU.quien() ? h('section', { class: 'noimp' }, h('h3', { txt: 'Tu cuenta' }), h('p', { txt: 'Entraste con el código ' + CU.quien() + '. Tu avance se guarda solo y lo ve tu docente. Lo que escribiste queda en este equipo.' }), h('p', { class: 'cta-e', txt: CU.estado() }), h('div', { class: 'fila-b' }, h('button', { type: 'button', class: 'btn sec', txt: 'Cerrar sesión', on: { click: salir } }))) :
       h('section', { class: 'noimp' }, h('h3', { txt: 'Quién juega' }), h('p', { txt: 'Usá un apodo, no tu nombre completo. Si comparten el equipo, cada persona crea su perfil.' }),
-        h('form', { class: 'fila-b', on: { submit: function (e) { e.preventDefault(); var n = ap.value.trim(); if (!n || n === D.activo) return; if (D.perfiles[n]) { $('#aerr').textContent = 'Ya hay un perfil con ese apodo.'; return; } D.perfiles[n] = P; delete D.perfiles[D.activo]; D.activo = n; guarda(); pinta(); carnet(); } } }, h('label', { for: 'apodo', txt: 'Apodo' }), ap, h('button', { class: 'btn sec', txt: 'Cambiar' })), h('p', { id: 'aerr', role: 'alert' }),
+        h('form', { class: 'fila-b', on: { submit: function (e) { e.preventDefault(); var n = ap.value.trim().replace(/^@+/, ''); if (!n || n === D.activo) return; if (D.perfiles[n]) { $('#aerr').textContent = 'Ya hay un perfil con ese apodo.'; return; } D.perfiles[n] = P; delete D.perfiles[D.activo]; D.activo = n; guarda(); pinta(); carnet(); } } }, h('label', { for: 'apodo', txt: 'Apodo' }), ap, h('button', { class: 'btn sec', txt: 'Cambiar' })), h('p', { id: 'aerr', role: 'alert' }),
         h('div', { class: 'fila-b' }, otros.length > 1 ? [h('label', { for: 'perfil', txt: 'Cambiar de perfil' }), sel] : null, h('button', { type: 'button', class: 'btn sec', txt: 'Crear otro perfil', on: { click: function () { var i = 1; while (D.perfiles['Jugador ' + i]) i++; D.activo = 'Jugador ' + i; P = D.perfiles[D.activo] = nuevo(); guarda(); if (W) W.traje(0); pinta(); carnet(); } } }))) ]);
   }
 
@@ -187,8 +189,26 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
       h('h3', { txt: 'Estrellas y cofres' }), h('p', { txt: 'Con 1 error o ninguno ganás 3 estrellas. Los cofres brillan y suenan cuando te acercás. Cada uno esconde una palabra del glosario.' }),
       W ? h('div', { class: 'fila-b' }, h('label', { for: 'cal', txt: 'Calidad gráfica' }), h('select', { id: 'cal', on: { change: function () { W.calidad(+this.value); } } }, [[2, 'Alta'], [1, 'Media'], [0, 'Baja, para equipos lentos']].map(function (o) { return h('option', { value: o[0], txt: o[1], selected: W.calidad() === o[0] }); }))) : null,
       W ? h('div', { class: 'fila-b' }, h('label', { for: 'sens', txt: 'Sensibilidad del mouse' }), h('input', { id: 'sens', type: 'range', min: '0.3', max: '2.5', step: '0.1', value: D.sens || 1, on: { input: function () { D.sens = +this.value; guarda(); ajusta(); } } }), h('label', { class: 'inv' }, h('input', { type: 'checkbox', checked: !!D.inv, on: { change: function () { D.inv = this.checked; guarda(); ajusta(); } } }), 'Invertir arriba y abajo')) : null,
-      h('p', { class: 'nota', txt: 'También se puede jugar sin la isla 3D: abrí Misiones y elegí del mapa.' }), h('p', { class: 'nota', txt: 'Tu progreso queda en este navegador. No se envía a ningún lado.' })]);
+      h('p', { class: 'nota', txt: 'También se puede jugar sin la isla 3D: abrí Misiones y elegí del mapa.' }), h('p', { class: 'nota', txt: CU && CU.quien() ? 'Tu docente ve tus misiones, estrellas, errores, cofres y fechas. Lo que escribís en las misiones queda en este equipo.' : 'Tu progreso queda en este navegador. No se envía a ningún lado.' })]);
   }
+
+  /* ── Cuentas (solo si config.js tiene la dirección de la planilla) ── */
+  var perfilLibre = function () { var n = Object.keys(D.perfiles).filter(function (k) { return k[0] !== '@'; })[0] || 'Jugador 1'; D.activo = n; P = D.perfiles[n] = D.perfiles[n] || nuevo(); };
+  var usa = function () { if (W) W.traje(P.traje); pinta(); cuenta(); };
+  function cuenta() { var c = $('#cuenta'); c.hidden = !CU; if (!CU) return; c.innerHTML = ''; var q = CU.quien(); c.append(h('span', { txt: q ? q + ' · ' + CU.estado() : 'Jugás sin cuenta: tu docente no ve tu avance.' }), h('button', { type: 'button', txt: q ? 'Cerrar sesión' : 'Entrar', on: { click: q ? salir : function () { ingreso(); } } })); }
+  function ingreso(msj, luego) {
+    var c = h('input', { id: 'inC', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: 20, required: true }), p = h('input', { id: 'inP', type: 'password', inputmode: 'numeric', autocomplete: 'off', maxlength: 4, required: true }), er = h('p', { class: 'cta-err', role: 'alert', txt: msj || '' }), b = h('button', { class: 'btn', txt: 'Entrar' });
+    abre('ingreso', [h('header', {}, h('h2', { id: 'ptit', txt: 'Entrá a Isla Bit' }), X()), h('p', { txt: 'Usá el código y el PIN que te dio tu docente.' }),
+      h('form', { on: { submit: function (e) { e.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Entrando…'; er.textContent = ''; CU.entra(c.value, p.value).then(function (x) { b.disabled = false; b.textContent = 'Entrar'; if (!x) { cierra(); if (luego) luego(); return; }
+        er.textContent = { datos: 'El código o el PIN no coinciden. Revisalos y probá de nuevo.', bloqueado: 'Hubo muchos intentos con ese código. Esperá media hora o avisale a tu docente.', red: 'No hay conexión con la planilla. Revisá internet y probá de nuevo.' }[x] || 'No se pudo entrar. Probá de nuevo en un minuto.'; p.value = ''; p.focus(); }); } } },
+        h('label', { for: 'inC', txt: 'Código' }), c, h('label', { for: 'inP', txt: 'PIN' }), p, er, h('div', { class: 'fila-b' }, b, h('button', { type: 'button', class: 'btn sec', txt: 'Jugar sin cuenta', on: { click: function () { sinCuenta = true; cierra(); if (luego) luego(); } } }))),
+      h('p', { class: 'nota', txt: 'Se guardan tus misiones, estrellas, errores, cofres y fechas. Solo los ve tu docente.' })]); setTimeout(function () { c.focus(); }, 60);
+  }
+  var sinCuenta = false; function salir() { var b = this; if (b && b.tagName) { b.disabled = true; b.textContent = 'Guardando…'; } CU.sale().then(function (ok) { perfilLibre(); sinCuenta = false; guarda(); cierra(); if (enMundo) $('#bInicio').click(); usa(); avisar('Cerraste la sesión', ok ? 'Tu avance quedó guardado.' : 'No se pudo enviar. Quedó en este equipo y se manda cuando vuelvas a entrar acá.'); }); }
+  var conCuenta = function (f) { if (CU && !CU.quien() && !sinCuenta) ingreso('', f); else f(); };
+  CU = window.Cuentas ? Cuentas({ perfil: function () { return P; }, estado: function () { cuenta(); }, listo: function () { guarda(); usa(); }, vencio: function vencio(c) { cuenta(); if (!velo.hidden) return setTimeout(vencio, 1500, c); if (CU.quien()) return; usa(); ingreso('Pasó mucho tiempo. Volvé a entrar para seguir guardando.'); $('#inC').value = c; },
+    abre: function (c) { var k = '@' + c, n = !D.perfiles[k]; D.activo = k; P = D.perfiles[k] = D.perfiles[k] || nuevo(); return n; } }) : null;
+  if (CU && CU.quien()) CU.sigue(); else if (D.activo[0] === '@') perfilLibre(); cuenta();
 
   /* ── Navegación ── */
   function entra(x, z) {
@@ -196,9 +216,9 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
     enMundo = true; document.body.className = 'mundo'; $('#lobby').hidden = true; $('#hud').hidden = false; W.modo('mundo'); W.permite(true); $('.accion').hidden = true;
     if (x == null) { var s = sug(), p = s ? Isla.PUN[s.id] : { x: 0, z: 0 }; W.sube(p.x, p.z); son('bocina'); pista('Elegí dónde caer. El rayo amarillo marca tu misión.'); } else W.vuela(x, z); if (document.activeElement) document.activeElement.blur(); pinta();
   }
-  $('#jugar').onclick = function () { son('clic'); entra(); if (W) W.captura(); };
+  $('#jugar').onclick = function () { son('clic'); conCuenta(function () { entra(); if (W) W.captura(); }); };
   $('#bInicio').onclick = function () { enMundo = false; document.body.className = 'lobby'; $('#hud').hidden = true; viento(0); $('#lobby').hidden = false; W.modo('lobby'); pinta(); };
-  var IR = { mapa: function () { mapa(); }, trajes: trajes, carnet: carnet, ayuda: ayuda }; $$('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { son('clic'); IR[b.dataset.ir](); }); });
+  var IR = { mapa: function () { conCuenta(function () { mapa(); }); }, trajes: trajes, carnet: carnet, ayuda: ayuda }; $$('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { son('clic'); IR[b.dataset.ir](); }); });
   $('#mini').onclick = function () { mapa(); }; $('#sigue').onclick = function () { var s = sug(); mapa(s ? s.mochila ? 'moch' : s.z : null); }; $('#accion').onclick = function () { W.actua(); };
   $$('.objetos button').forEach(function (b, i) { b.onclick = function () { W.usa(i + 1); this.blur(); }; }); $('#tirarse').onclick = function () { W.salta(); this.blur(); }; $('#bBus').onclick = function () { entra(); }; var bs = $('#bSon'), psn = function () { bs.setAttribute('aria-pressed', D.sonido); bs.textContent = D.sonido ? 'Sonido: sí' : 'Sonido: no'; }; bs.onclick = function () { D.sonido = !D.sonido; guarda(); psn(); this.blur(); }; psn();
 
@@ -223,5 +243,5 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita') :
   window._app = { W: W, mision: mision, mapa: mapa, trajes: trajes, carnet: carnet, entra: entra, P: function () { return P; }, pinta: pinta };
   if (W) W.traje(P.traje); pinta();
   /* Enlaces directos para compartir: ?mision=m3a · ?zona=m3 */
-  if (MI[par.get('mision')]) mision(par.get('mision')); else if (ZO[par.get('zona')]) mapa(par.get('zona'));
+  if (MI[par.get('mision')]) conCuenta(function () { mision(par.get('mision')); }); else if (ZO[par.get('zona')]) mapa(par.get('zona'));
 });

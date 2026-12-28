@@ -50,6 +50,10 @@ nav{display:flex;gap:6px;flex-wrap:wrap}nav button{background:none;border:0;font
 .aviso{background:var(--noche);border-bottom:5px solid var(--cian);padding:11px 16px;display:grid;animation:lado .3s ease-out}.aviso b{font:400 23px/1.1 Lilita,Impact}.aviso.cofre{border-color:#ffb020}.aviso.nivel-a{background:var(--am);color:var(--noche);border-color:#fff}.aviso.raro{background:#1268c9}.aviso.epico{background:#7a2bd0}.aviso.legendario{background:#b85a00}
 @keyframes lado{from{transform:translateX(-40px);opacity:0}}
 
+/* Cuenta */
+#cuenta{align-self:end;margin:0;font-weight:700;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;text-shadow:0 1px 4px var(--noche)}#cuenta[hidden]{display:none}#cuenta button{background:var(--noche);border:0;color:#fff;padding:8px 14px;min-height:44px;font-weight:700}#cuenta button:hover{background:var(--am);color:var(--noche)}
+#panel.ingreso{width:min(470px,100%)}.ingreso form{display:grid;gap:6px;margin-top:16px}.ingreso label{font-weight:700;margin-top:8px}.ingreso input{font-size:24px;letter-spacing:.08em}#inC{text-transform:uppercase}.cta-err{color:#b3123a;font-weight:700;min-height:1.4em;margin:6px 0 0}.cta-e{font-weight:700}
+
 /* Botín del cofre, mira y mouse */
 #botin{--k:#8d99a6;position:fixed;left:50%;bottom:21%;transform:translateX(-50%);z-index:9;width:min(480px,calc(100vw - 28px));background:var(--noche);border-top:8px solid var(--k);padding:16px 24px 18px;text-align:center;cursor:pointer;animation:botin .45s cubic-bezier(.2,1.5,.5,1)}#botin[hidden]{display:none}#botin p{margin:0;font-size:18px;line-height:1.4}#botin h2{font-size:38px;line-height:1.05;margin:2px 0 8px}#botin .rar{font-weight:700;color:var(--k)}#botin .xpm{margin-top:10px;font-weight:700;color:var(--am);font-size:16px}
 #botin.comun{background:var(--noche);--k:#b9c6d2}#botin.raro{--k:#5fb4ff}#botin.epico{--k:#d08bff}#botin.legendario{--k:#ffc44d}@keyframes botin{from{transform:translateX(-50%) translateY(50px) scale(.7);opacity:0}}

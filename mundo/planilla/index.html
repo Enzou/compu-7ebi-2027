@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cuentas y resultados de Isla Bit · Ciencias de la Computación 7.º EBI 2027</title>
+<link rel="stylesheet" href="../../assets/estilo.css">
+<style>.pasos li{margin:0 0 10px}#cod{width:100%;height:190px;font:13px/1.45 ui-monospace,Consolas,monospace;margin-top:12px;padding:10px}</style>
+</head>
+<body>
+<header class="barra"><div class="barra-in"><a class="marca" href="../../index.html"><span aria-hidden="true">💻</span> Ciencias de la Computación <small>7.º EBI · 2027</small></a><nav aria-label="Secciones"><a href="../index.html">Isla Bit</a><a href="../guia.html">Guía docente</a></nav></div></header>
+<main>
+<section class="hero"><p class="kicker">Para el docente</p><h1>Cuentas y resultados</h1><p class="sub">Cada estudiante entra con código y PIN. Los resultados llegan a tu planilla y los descargás en CSV.</p></section>
+<section class="caja"><h2>1. Crear la planilla</h2>
+<ol class="pasos">
+<li>Abrí <a href="https://sheets.new" target="_blank" rel="noopener">una planilla nueva de Google</a> y ponele nombre. No la compartas con estudiantes.</li>
+<li>En el menú, entrá a <strong>Extensiones → Apps Script</strong>.</li>
+<li>Borrá lo que aparece, pegá este código y guardá con Ctrl + S.</li>
+</ol>
+<p><button type="button" class="btn-sec" id="copia">Copiar el código</button> <a href="Codigo.gs" download>Descargar Codigo.gs</a></p>
+<textarea id="cod" readonly aria-label="Código para pegar en Apps Script"></textarea></section>
+<section class="caja"><h2>2. Cargar a los estudiantes</h2>
+<ol class="pasos">
+<li>Volvé a la planilla y recargá la página. Aparece el menú <strong>Isla Bit</strong>.</li>
+<li>Elegí <strong>Preparar la planilla</strong>. La primera vez Google pide permiso y avisa que la aplicación no está verificada, porque el código lo pegaste vos: entrá a <strong>Configuración avanzada</strong> y continuá. Después elegí la opción de nuevo.</li>
+<li>En la hoja <strong>Estudiantes</strong> completá solo Nombre y Grupo. El nombre puede ser de pila o unas iniciales.</li>
+<li>Elegí <strong>Generar códigos y PIN</strong> y después <strong>Tarjetas para imprimir</strong>.</li>
+</ol></section>
+<section class="caja"><h2>3. Conectarla con Isla Bit</h2>
+<ol class="pasos">
+<li>En Apps Script, arriba a la derecha: <strong>Implementar → Nueva implementación</strong>, tipo <strong>Aplicación web</strong>.</li>
+<li>En «Ejecutar como» elegí <strong>Yo</strong>. En «Quién tiene acceso» elegí <strong>Cualquier usuario</strong>, no la opción que pide una cuenta de Google.</li>
+<li>Tocá <strong>Implementar</strong> y copiá la dirección que termina en <code>/exec</code>.</li>
+<li>Esa dirección va en el archivo <code>mundo/config.js</code> del sitio. Desde ese momento, Isla Bit pide código y PIN.</li>
+</ol>
+<p>Esa dirección no muestra tu planilla: solo recibe el avance y responde a quien tiene código y PIN.</p></section>
+<section class="caja"><h2>Descargar los resultados</h2>
+<ul class="pasos">
+<li>Menú <strong>Isla Bit → Descargar CSV</strong>. Son dos archivos: uno con una fila por estudiante y otro con una fila por misión hecha.</li>
+<li>La hoja <strong>Resultados</strong> se actualiza sola mientras juegan.</li>
+<li>Para cambiar un PIN, borralo y volvé a <strong>Generar códigos y PIN</strong>. Para dar de baja, escribí «no» en Activo.</li>
+<li>Después de 10 intentos fallidos, un código se bloquea unos 30 minutos. <strong>Desbloquear códigos</strong> lo libera enseguida.</li>
+</ul></section>
+<section class="caja"><h2>Qué datos se guardan</h2>
+<p>Misiones, estrellas, errores, veces jugada, cofres, traje y fechas. Los nombres quedan solo en tu planilla y nunca llegan al sitio. Lo que escriben en las misiones tampoco se envía.</p>
+<p>Son datos de menores: antes de usarlo, consultá en tu centro si hace falta avisar a las familias. Al terminar el año, podés borrar la planilla.</p>
+<p>Los resultados sirven para acompañar, no como prueba: el juego corre en la computadora de cada estudiante y alguien con conocimientos podría alterar su propio avance.</p></section>
+</main>
+<script>
+fetch('Codigo.gs').then(function (r) { return r.text(); }).then(function (t) { document.getElementById('cod').value = t; });
+document.getElementById('copia').onclick = function () { var b = this, c = document.getElementById('cod'); navigator.clipboard.writeText(c.value).then(function () { b.textContent = 'Copiado'; }, function () { c.select(); b.textContent = 'Seleccionado: usá Ctrl + C'; }); };
+</script>
+</body>
+</html>
