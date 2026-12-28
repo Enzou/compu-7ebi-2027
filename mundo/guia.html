@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía docente de Isla Bit · Ciencias de la Computación 7.º EBI 2027</title>
+<meta name="description" content="Lista de misiones de Isla Bit por semana y tema, con un enlace directo a cada una para compartir en Schoology.">
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>td .btn-sec{white-space:nowrap}tr.zona th{text-align:left;font-size:18px}.pasos li{margin:0 0 6px}</style>
+</head>
+<body>
+<header class="barra"><div class="barra-in"><a class="marca" href="../index.html"><span aria-hidden="true">💻</span> Ciencias de la Computación <small>7.º EBI · 2027</small></a><nav aria-label="Secciones"><a href="index.html">Isla Bit</a><a href="../teoria.html">Teoría</a><a href="../recursos.html">Recursos</a></nav></div></header>
+<main>
+<section class="hero"><p class="kicker">Para el docente</p><h1>Guía de Isla Bit</h1><p class="sub">Qué misión corresponde a cada semana y cómo compartirla.</p></section>
+<section class="caja"><h2>Cómo usarla en clase</h2>
+<ul class="pasos">
+<li><strong>Una misión por tema:</strong> copiá el enlace de la tabla y pegalo en Schoology. Abre esa misión directamente.</li>
+<li><strong>Exploración libre:</strong> compartí el inicio de Isla Bit. Durante el año sugiere la misión de la semana según el cronograma.</li>
+<li><strong>Sin 3D:</strong> si un equipo va lento, abrí <a href="index.html?sin3d">la versión sin 3D</a>. Se juega desde el mapa.</li>
+<li><strong>Ver el avance:</strong> cada estudiante abre su Carnet y lo guarda en PDF o entrega una captura. La página no envía datos ni notas al docente.</li>
+<li><strong>Cambio de computadora:</strong> el progreso queda en el navegador. Con el código del Carnet se retoma en otro equipo.</li>
+</ul></section>
+<section class="caja"><h2>Misiones</h2><div class="tabla"><table><thead><tr><th>Semana</th><th>Misión</th><th>Tema</th><th>Enlace</th></tr></thead><tbody id="t"></tbody></table></div></section>
+</main>
+<script src="misiones.js?v=1"></script>
+<script>
+(function () {
+  var t = document.getElementById('t'), base = location.href.replace(/guia\.html.*$/, ''), el = function (n, x) { var e = document.createElement(n); if (x) e.textContent = x; return e; };
+  var grupo = function (nom, l) {
+    var r = el('tr'), c = el('th', nom); c.colSpan = 4; c.scope = 'colgroup'; r.className = 'zona'; r.append(c); t.append(r);
+    l.forEach(function (m) {
+      var r = el('tr'), a = el('a', m.n), u = base + '?mision=' + m.id, b = el('button', 'Copiar enlace'), td = el('td'), tb = el('td'); a.href = u; td.append(a); b.type = 'button'; b.className = 'btn-sec'; b.setAttribute('aria-label', 'Copiar enlace de ' + m.n);
+      b.onclick = function () { navigator.clipboard.writeText(u).then(function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar enlace'; }, 1800); }, function () { prompt('Copiá el enlace:', u); }); };
+      tb.append(b); r.append(el('td', m.sem), td, el('td', m.t), tb); t.append(r);
+    });
+  };
+  ZONAS.forEach(function (z) { grupo(z.mod + ' · ' + z.n, MISIONES.filter(function (m) { return m.z === z.id && !m.mochila; })); });
+  grupo('Mochila de recursos digitales · Campamento Mochila', MISIONES.filter(function (m) { return m.mochila; }));
+})();
+</script>
+</body>
+</html>

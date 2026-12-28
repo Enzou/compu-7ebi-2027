@@ -24,6 +24,8 @@ No necesita instalar nada ni compilar: son archivos HTML, CSS y JS.
 - `mochila/` — los 5 espacios de la Mochila (capturas, formatos, correo, carpetas, Drive).
 - `simuladores/` — los simuladores que abren los botones de la Mochila.
 - `assets/` — estilos y script.
+- `mundo/` — Isla Bit, el mundo 3D de misiones. Para cambiar textos y preguntas se edita solo `mundo/misiones.js`.
+  `mundo/guia.html` tiene el enlace directo de cada misión. Usa three.js r160 (licencia MIT, en `mundo/lib`).
 
 ## Para pegar en Schoology
 

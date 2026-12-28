@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isla Bit · Misiones de Ciencias de la Computación</title>
+<meta name="description" content="Mundo 3D con misiones para cada tema de Ciencias de la Computación de 7.º EBI: explorá la isla, resolvé desafíos y despejá la tormenta de bugs.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='22' y='22' width='56' height='56' fill='%23ffe93b' stroke='%230b1550' stroke-width='8' transform='rotate(45 50 50)'/><text x='50' y='69' text-anchor='middle' font-size='52' font-weight='900' fill='%230b1550'>!</text></svg>">
+<link rel="stylesheet" href="mundo.css?v=1">
+</head>
+<body class="lobby">
+<canvas id="c" aria-hidden="true"></canvas>
+
+<!-- Pantalla de inicio -->
+<section id="lobby">
+  <header class="sup">
+    <a class="logo" href="../index.html" title="Volver a la web del curso"><b>Isla Bit</b><small>Ciencias de la Computación · 7.º EBI</small></a>
+    <nav aria-label="Menú del juego">
+      <button type="button" data-ir="mapa">Misiones</button>
+      <button type="button" data-ir="trajes">Trajes</button>
+      <button type="button" data-ir="carnet">Carnet</button>
+      <button type="button" data-ir="ayuda">Ayuda</button>
+    </nav>
+    <button type="button" class="nivel" data-ir="carnet"><b class="hexa"></b><span><strong class="apodo"></strong><i class="xp"><u></u></i></span></button>
+  </header>
+  <div class="tempo"><p>Temporada 2027</p><h1>La tormenta <br>de bugs</h1><p class="bajada">Una tormenta cubrió la isla. Resolvé las misiones de cada zona para despejarla.</p><p class="cuenta"></p></div>
+  <aside class="suger" id="suger"></aside>
+  <button type="button" class="jugar" id="jugar">¡A la isla!</button>
+</section>
+
+<!-- Durante la exploración -->
+<section id="hud" hidden>
+  <button type="button" class="nivel" data-ir="carnet"><b class="hexa"></b><span><strong class="apodo"></strong><i class="xp"><u></u></i></span></button>
+  <div class="brujula" aria-hidden="true"><div></div><b></b></div>
+  <div class="esquina"><button type="button" id="mini" aria-label="Abrir el mapa"><canvas width="220" height="220"></canvas><i id="yo"></i><i id="meta"></i></button><p id="lugar"></p></div>
+  <button type="button" class="sigue" id="sigue"></button>
+  <div class="barra-b"><button type="button" data-ir="mapa">Mapa <kbd>M</kbd></button><button type="button" id="bBaile">Baile <kbd>B</kbd></button><button type="button" id="bSon" aria-pressed="true">Sonido</button><button type="button" id="bInicio">Inicio</button></div>
+  <button type="button" class="accion" id="accion" hidden></button>
+  <p class="pista" id="pista"></p>
+  <div class="tactil"><div id="palanca"><i></i></div><button type="button" id="bSalto">Saltar</button></div>
+</section>
+
+<div id="avisos" aria-live="polite"></div>
+<div id="velo" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptit"></div></div>
+<noscript><p style="padding:20px;background:#fff">Este recurso necesita JavaScript. La teoría está en <a href="../teoria.html">esta página</a>.</p></noscript>
+<script src="misiones.js?v=1"></script>
+<script src="retos.js?v=1"></script>
+<script src="lib/three.min.js"></script>
+<script src="isla.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
