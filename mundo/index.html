@@ -6,7 +6,7 @@
 <title>Isla Bit · Misiones de Ciencias de la Computación</title>
 <meta name="description" content="Mundo 3D con misiones para cada tema de Ciencias de la Computación de 7.º EBI: explorá la isla, resolvé desafíos y despejá la tormenta de bugs.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='22' y='22' width='56' height='56' fill='%23ffe93b' stroke='%230b1550' stroke-width='8' transform='rotate(45 50 50)'/><text x='50' y='69' text-anchor='middle' font-size='52' font-weight='900' fill='%230b1550'>!</text></svg>">
-<link rel="stylesheet" href="mundo.css?v=1">
+<link rel="stylesheet" href="mundo.css?v=2">
 </head>
 <body class="lobby">
 <canvas id="c" aria-hidden="true"></canvas>
@@ -23,7 +23,7 @@
     </nav>
     <button type="button" class="nivel" data-ir="carnet"><b class="hexa"></b><span><strong class="apodo"></strong><i class="xp"><u></u></i></span></button>
   </header>
-  <div class="tempo"><p>Temporada 2027</p><h1>La tormenta <br>de bugs</h1><p class="bajada">Una tormenta cubrió la isla. Resolvé las misiones de cada zona para despejarla.</p><p class="cuenta"></p></div>
+  <div class="tempo"><p>Temporada 2027</p><h1>La tormenta <br>de bugs</h1><p class="bajada">Una tormenta cubrió la isla. Subite al ómnibus volador, elegí dónde caer y resolvé misiones para despejarla.</p><p class="cuenta"></p></div>
   <aside class="suger" id="suger"></aside>
   <button type="button" class="jugar" id="jugar">¡A la isla!</button>
 </section>
@@ -33,8 +33,18 @@
   <button type="button" class="nivel" data-ir="carnet"><b class="hexa"></b><span><strong class="apodo"></strong><i class="xp"><u></u></i></span></button>
   <div class="brujula" aria-hidden="true"><div></div><b></b></div>
   <div class="esquina"><button type="button" id="mini" aria-label="Abrir el mapa"><canvas width="220" height="220"></canvas><i id="yo"></i><i id="meta"></i></button><p id="lugar"></p></div>
+  <ul class="conteo" aria-label="Estado de la isla"><li title="Zonas con tormenta"><svg viewBox="0 0 24 24"><path d="M7 14a4.500 4.500 0 0 1 .4-9A6 6 0 0 1 19 7a3.600 3.600 0 0 1-.6 7h-3l1-3h-4l-2 5h3l-1.500 6 6-8"/></svg><b id="cT"></b><span>zonas con tormenta</span></li><li title="Misiones cumplidas"><svg viewBox="0 0 24 24"><path d="M12 1l11 11-11 11L1 12zM10.700 6v8h2.600V6zm0 9.700v2.600h2.600v-2.600z" fill-rule="evenodd"/></svg><b id="cM"></b><span>misiones cumplidas</span></li><li title="Cofres abiertos"><svg viewBox="0 0 24 24"><path d="M3 10a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1H14V9h-4v2H3zm0 3h7v2h4v-2h7v7H3z"/></svg><b id="cC"></b><span>cofres abiertos</span></li></ul>
   <button type="button" class="sigue" id="sigue"></button>
-  <div class="barra-b"><button type="button" data-ir="mapa">Mapa <kbd>M</kbd></button><button type="button" id="bBaile">Baile <kbd>B</kbd></button><button type="button" id="bSon" aria-pressed="true">Sonido</button><button type="button" id="bInicio">Inicio</button></div>
+  <div class="barra-b"><button type="button" data-ir="mapa">Mapa <kbd>M</kbd></button><button type="button" id="bBus">Ómnibus</button><button type="button" id="bSon" aria-pressed="true">Sonido</button><button type="button" id="bInicio">Inicio</button></div>
+  <div class="vida"><p><span>Escudo de la isla</span><b id="esc-n"></b></p><i class="e"><u id="esc-b"></u></i><p><span>Experiencia</span><b id="xp-n"></b></p><i class="xp"><u></u></i></div>
+  <div class="objetos" role="group" aria-label="Objetos">
+    <button type="button" id="obj1" class="epico" aria-label="Trampolín"><svg viewBox="0 0 48 48"><path d="M6 30h36v5H6zM10 35h4v7h-4zM34 35h4v7h-4zM24 4l10 11h-6v11h-8V15h-6z"/></svg><span>Trampolín</span><kbd>1</kbd></button>
+    <button type="button" id="obj2" class="raro" aria-label="Patineta" aria-pressed="false"><svg viewBox="0 0 48 48"><path d="M3 20c5 0 6 5 10 5h22c4 0 5-5 10-5l1 4c-4 1-6 6-11 6H13c-5 0-7-5-11-6zM11 34h8l-4 8zM29 34h8l-4 8z"/></svg><span>Patineta</span><kbd>2</kbd></button>
+    <button type="button" id="obj3" class="legendario" aria-label="Radar de cofres"><svg viewBox="0 0 48 48"><path fill-rule="evenodd" d="M24 4a20 20 0 1 0 20 20h-5A15 15 0 1 1 24 9zm0 9a11 11 0 1 0 11 11h-5a6 6 0 1 1-6-6zM26 22L42 6l1 6-14 13z"/></svg><span>Radar</span><kbd>3</kbd></button>
+    <button type="button" id="obj4" class="comun" aria-label="Baile"><svg viewBox="0 0 48 48"><path d="M24 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM8 9l4-2 6 8h12l8-6 3 4-9 7v8l7 7-4 9-4-1 2-7-9-7-7 14-5-2 6-14v-7l-4-1z"/></svg><span>Baile</span><kbd>4</kbd></button>
+  </div>
+  <div id="alt" aria-hidden="true"><i></i><b></b></div>
+  <button type="button" id="tirarse" hidden><kbd>Espacio</kbd> ¡Saltar del ómnibus!</button>
   <button type="button" class="accion" id="accion" hidden></button>
   <p class="pista" id="pista"></p>
   <div class="tactil"><div id="palanca"><i></i></div><button type="button" id="bSalto">Saltar</button></div>
@@ -43,10 +53,10 @@
 <div id="avisos" aria-live="polite"></div>
 <div id="velo" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptit"></div></div>
 <noscript><p style="padding:20px;background:#fff">Este recurso necesita JavaScript. La teoría está en <a href="../teoria.html">esta página</a>.</p></noscript>
-<script src="misiones.js?v=1"></script>
-<script src="retos.js?v=1"></script>
+<script src="misiones.js?v=2"></script>
+<script src="retos.js?v=2"></script>
 <script src="lib/three.min.js"></script>
-<script src="isla.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="isla.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

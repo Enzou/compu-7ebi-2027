@@ -27,16 +27,21 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
 
   /* ── Sonido ── */
   var ac, tono = function (f, t, d, tipo, v) { if (!D.sonido) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var o = ac.createOscillator(), g = ac.createGain(), a = ac.currentTime + t; o.type = tipo || 'triangle'; o.frequency.setValueAtTime(f, a); g.gain.setValueAtTime(v || .12, a); g.gain.exponentialRampToValueAtTime(.001, a + d); o.connect(g).connect(ac.destination); o.start(a); o.stop(a + d); } catch (e) {} };
-  var son = function (n) { ({ salto: function () { tono(300, 0, .12, 'sine', .07); tono(430, .05, .1, 'sine', .06); }, aterriza: function () { tono(110, 0, .16, 'sine', .18); }, ok: function () { tono(660, 0, .1); tono(990, .07, .14); }, mal: function () { tono(210, 0, .16, 'square', .045); tono(165, .1, .2, 'square', .045); }, cofre: function () { [523, 659, 784, 1047].forEach(function (f, i) { tono(f, i * .07, .22); }); }, gana: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tono(f, i * .1, .32); }); }, clic: function () { tono(520, 0, .05, 'sine', .05); } }[n] || function () {})(); };
+  var son = function (n) { ({ salto: function () { tono(300, 0, .12, 'sine', .07); tono(430, .05, .1, 'sine', .06); }, abre: function () { tono(180, 0, .25, 'triangle', .14); tono(420, .06, .2, 'sine', .08); }, tramp: function () { [260, 390, 580, 870].forEach(function (f, i) { tono(f, i * .05, .16, 'sine', .1); }); }, bocina: function () { tono(330, 0, .22, 'sawtooth', .06); tono(415, 0, .22, 'sawtooth', .05); tono(330, .3, .45, 'sawtooth', .06); tono(415, .3, .45, 'sawtooth', .05); }, aterriza: function () { tono(110, 0, .16, 'sine', .18); }, ok: function () { tono(660, 0, .1); tono(990, .07, .14); }, mal: function () { tono(210, 0, .16, 'square', .045); tono(165, .1, .2, 'square', .045); }, cofre: function () { [523, 659, 784, 1047].forEach(function (f, i) { tono(f, i * .07, .22); }); }, gana: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tono(f, i * .1, .32); }); }, clic: function () { tono(520, 0, .05, 'sine', .05); } }[n] || function () {})(); };
 
+  /* Viento: ruido filtrado mientras se cae o se planea */
+  var vie, viento = function (v) { try { if (!vie) { if (!v || !D.sonido) return; tono(1, 0, .01, 'sine', .001); var n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), s = ac.createBufferSource(), f = ac.createBiquadFilter(); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = .6; vie = ac.createGain(); vie.gain.value = 0; s.connect(f).connect(vie).connect(ac.destination); s.start(); } vie.gain.setTargetAtTime(D.sonido ? v : 0, ac.currentTime, .25); } catch (e) {} };
   var avisar = function (tit, txt, cl) { var a = h('div', { class: 'aviso ' + (cl || '') }, h('b', { txt: tit }), txt ? h('span', { txt: txt }) : null), c = $('#avisos'); c.append(a); while (c.children.length > 3) c.firstChild.remove(); setTimeout(function () { a.remove(); }, 6500); };
 
   /* ── Mundo ── */
-  var enMundo = false, W = null, volado = false;
+  var toca = matchMedia('(pointer:coarse)').matches, enMundo = false, W = null, volado = false;
   try { W = window.THREE && !par.has('sin3d') ? Isla.crear($('#c'), {
     cerca: function (id) { var b = $('#accion'); b.hidden = !id; if (id) { b.innerHTML = ''; b.append(h('kbd', { txt: 'E' }), h('span', {}, h('small', { txt: P.est[id] ? 'Repetir misión' : 'Jugar misión' }), MI[id].n)); } },
     abrir: function (id) { mision(id); }, sonido: son,
     cofre: function (i) { var c = COFRES[i]; if (P.cof.indexOf(i) < 0) { var n = nivel(); P.cof.push(i); guarda(); son('cofre'); avisar(c[1], c[2] + ' (+15 XP)', 'cofre'); pinta(); subio(n); } },
+    vuelo: function (e) { document.body.dataset.v = e; viento(e === 'cae' ? .16 : e === 'vuela' ? .06 : e === 'bus' ? .03 : 0); $('#bSalto').textContent = e === 'cae' ? 'Abrir' : 'Saltar'; $('#tirarse').hidden = e !== 'bus'; if (e === 'cae') pista(toca ? 'Guiate con la palanca. Tocá Abrir para el planeador.' : 'Guiate con W A S D. Shift acelera y Espacio abre el planeador.'); if (e === 'vuela') pista(''); },
+    item: function (n, t) { var b = $('#obj' + n); b.classList.remove('uso'); void b.offsetWidth; b.classList.add('uso'); $('#obj2').setAttribute('aria-pressed', t); },
+    radar: function (d) { pista(d == null ? 'Ya abriste todos los cofres.' : 'Cofre más cercano: ' + d + ' m. Seguí el rayo celeste.'); },
     aterrizo: function () { pista('Buscá el rayo amarillo: ahí está tu misión.'); }
   }) : null; } catch (e) { console.error(e); W = null; }
   if (!W) document.body.classList.add('sin3d');
@@ -50,6 +55,8 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
     if (s) g.append(h('p', { class: 'et', txt: semana && semana < 37 && !P.sigue ? 'Misión de esta semana' : 'Tu próxima misión' }), h('h2', { txt: s.n }), h('p', { txt: s.t }), h('p', { class: 'dz', style: '--z:' + ZO[s.z].col, txt: s.mochila ? 'Campamento Mochila' : ZO[s.z].n }), h('button', { type: 'button', class: 'btn sec', txt: 'Jugar solo esta misión', on: { click: function () { mision(s.id); } } }));
     else g.append(h('h2', { txt: '¡Isla despejada!' }), h('p', { txt: 'Completaste todas las misiones. Podés repetirlas para sumar estrellas.' }));
     var q = $('#sigue'); q.innerHTML = ''; if (s) q.append(h('small', { txt: s.mochila ? 'Campamento Mochila' : ZO[s.z].n }), h('b', { txt: s.n }), h('span', { id: 'dist' })); q.hidden = !s;
+    var tz = ZONAS.filter(function (z) { var l = deZona(z.id); return hechas(l) < l.length; }).length, no = MISIONES.filter(function (m) { return !m.mochila; }), nh = hechas(no);
+    $('#cT').textContent = tz; $('#cM').textContent = hechas(MISIONES); $('#cC').textContent = P.cof.length; $('#esc-n').textContent = nh + ' / ' + no.length; $('#esc-b').style.width = nh / no.length * 100 + '%'; $('#xp-n').textContent = xp() % PN + ' / ' + PN;
     if (W) W.estado(function (id) { return P.est[id]; }, function (i) { return P.cof.indexOf(i) > -1; }, s && s.id);
   }
   var subio = function (antes, aca) { var n = nivel(), aviso = aca || avisar; if (n > antes) { son('gana'); aviso('¡Nivel ' + n + '!', '', 'nivel-a'); TRAJES.forEach(function (t) { if (t.niv > antes && t.niv <= n) aviso('Traje nuevo: ' + t.n, 'Ponételo en Trajes.', t.r); }); } };
@@ -108,9 +115,18 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
 
   /* ── Mapa y lista de misiones ── */
   var cache; function mapaCv() { if (!cache) { cache = document.createElement('canvas'); cache.width = cache.height = 440; Isla.pintaMapa(cache); } return cache; }
+  /* Capa del mapa: cuadrícula A1–H8, tormenta sobre las zonas pendientes, círculo de la próxima misión y ruta del ómnibus */
+  function capa(s) {
+    var n = 'http://www.w3.org/2000/svg', g = document.createElementNS(n, 'svg'), t = '', i; g.setAttribute('viewBox', '0 0 100 100'); g.setAttribute('aria-hidden', 'true');
+    for (i = 1; i < 8; i++) t += '<path class="cu" d="M' + i * 12.5 + ' 0V100M0 ' + i * 12.5 + 'H100"/>'; for (i = 0; i < 8; i++) t += '<text x="' + (i * 12.5 + 6.2) + '" y="3.4">' + 'ABCDEFGH'[i] + '</text><text x="1.6" y="' + (i * 12.5 + 7) + '">' + (i + 1) + '</text>';
+    ZONAS.forEach(function (z) { var l = deZona(z.id), q = Isla.pct(Isla.LUG[z.id].x, Isla.LUG[z.id].z), f = 1 - hechas(l) / l.length; if (f) t += '<circle class="to" cx="' + q[0] + '" cy="' + q[1] + '" r="9.4" style="opacity:' + (.25 + .4 * f) + '"/>'; });
+    if (s) { var p = Isla.pct(Isla.PUN[s.id].x, Isla.PUN[s.id].z); t += '<circle class="ci" cx="' + p[0] + '" cy="' + p[1] + '" r="6"/>'; }
+    var r = enMundo && W && W.ruta(); if (r) { var a = Isla.pct(-Math.sin(r.a) * r.l, -Math.cos(r.a) * r.l), b = Isla.pct(Math.sin(r.a) * r.l, Math.cos(r.a) * r.l); t += '<line class="ru" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }
+    g.innerHTML = t; return g;
+  }
   function mapa(zid) {
     var s = sug(), cv = h('canvas', { width: 440, height: 440, 'aria-hidden': 'true' }); cv.getContext('2d').drawImage(mapaCv(), 0, 0);
-    var caja = h('div', { class: 'isla' }, cv), lista = h('div', { class: 'lista' });
+    var caja = h('div', { class: 'isla' }, cv, capa(s)), lista = h('div', { class: 'lista' });
     var L = ZONAS.concat([{ id: 'moch', n: 'Campamento Mochila', mod: 'Mochila de recursos digitales', col: '#ffb35c', txt: 'Herramientas para todo el año, con los simuladores de la web.' }]);
     L.forEach(function (z) {
       var p = z.id === 'moch' ? Isla.camp : Isla.LUG[z.id], q = Isla.pct(p.x, p.z), l = z.id === 'moch' ? moch : deZona(z.id), n = hechas(l);
@@ -161,8 +177,8 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
   function ayuda() {
     var f = function (a, b) { return h('div', {}, h('dt', { txt: a }), h('dd', { txt: b })); };
     abre('ayuda', [h('header', {}, h('h2', { id: 'ptit', txt: 'Cómo se juega' }), X()),
-      h('p', { txt: 'Caminá por la isla hasta un rombo amarillo y resolvé la misión. Cuando completás todas las de una zona, la tormenta se va.' }),
-      h('dl', { class: 'teclas' }, f('W A S D o flechas', 'Caminar'), f('Shift', 'Correr'), f('Espacio', 'Saltar. En el aire, abre el planeador'), f('E', 'Jugar la misión que tenés al lado'), f('M', 'Abrir el mapa y volar a otra zona'), f('B', 'Bailar'), f('Arrastrar', 'Mirar alrededor'), f('En el celular', 'Palanca a la izquierda, saltar a la derecha')),
+      h('p', { txt: 'El ómnibus volador cruza la isla. Tirate donde quieras, caminá hasta un rombo amarillo y resolvé la misión. Cuando completás todas las de una zona, la tormenta se va.' }),
+      h('dl', { class: 'teclas' }, f('W A S D o flechas', 'Caminar'), f('Shift', 'Correr'), f('Espacio', 'Tirarse del ómnibus, abrir el planeador y saltar'), f('1', 'Trampolín: te lanza al aire y volvés a planear'), f('2', 'Patineta voladora para ir más rápido'), f('3', 'Radar: marca el cofre más cercano'), f('E', 'Jugar la misión que tenés al lado'), f('M', 'Abrir el mapa y volar a otra zona'), f('4 o B', 'Bailar'), f('Arrastrar', 'Mirar alrededor'), f('En el celular', 'Palanca a la izquierda, saltar a la derecha')),
       h('h3', { txt: 'Estrellas y cofres' }), h('p', { txt: 'Con 1 error o ninguno ganás 3 estrellas. Los cofres dorados esconden palabras del glosario.' }),
       W ? h('div', { class: 'fila-b' }, h('label', { for: 'cal', txt: 'Calidad gráfica' }), h('select', { id: 'cal', on: { change: function () { W.calidad(+this.value); } } }, [[2, 'Alta'], [1, 'Media'], [0, 'Baja, para equipos lentos']].map(function (o) { return h('option', { value: o[0], txt: o[1], selected: W.calidad() === o[0] }); }))) : null,
       h('p', { class: 'nota', txt: 'También se puede jugar sin la isla 3D: abrí Misiones y elegí del mapa.' }), h('p', { class: 'nota', txt: 'Tu progreso queda en este navegador. No se envía a ningún lado.' })]);
@@ -172,15 +188,14 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
   function entra(x, z) {
     if (!W) return mapa();
     enMundo = true; document.body.className = 'mundo'; $('#lobby').hidden = true; $('#hud').hidden = false; W.modo('mundo'); W.permite(true); $('.accion').hidden = true;
-    if (x == null) { var s = sug(), p = s ? Isla.PUN[s.id] : { x: 0, z: 0 }; x = p.x * .82; z = p.z * .82 + (s && s.z === 'intro' ? 6 : 0); }
-    W.vuela(x, z); pista(matchMedia('(pointer:coarse)').matches ? 'Usá la palanca para planear.' : 'Planeá con W A S D o las flechas.'); if (document.activeElement) document.activeElement.blur(); pinta();
+    if (x == null) { var s = sug(), p = s ? Isla.PUN[s.id] : { x: 0, z: 0 }; W.sube(p.x, p.z); son('bocina'); pista('Elegí dónde caer. El rayo amarillo marca tu misión.'); } else W.vuela(x, z); if (document.activeElement) document.activeElement.blur(); pinta();
   }
   $('#jugar').onclick = function () { son('clic'); entra(); };
-  $('#bInicio').onclick = function () { enMundo = false; document.body.className = 'lobby'; $('#hud').hidden = true; $('#lobby').hidden = false; W.modo('lobby'); pinta(); };
+  $('#bInicio').onclick = function () { enMundo = false; document.body.className = 'lobby'; $('#hud').hidden = true; viento(0); $('#lobby').hidden = false; W.modo('lobby'); pinta(); };
   var IR = { mapa: function () { mapa(); }, trajes: trajes, carnet: carnet, ayuda: ayuda }; $$('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { son('clic'); IR[b.dataset.ir](); }); });
   $('#mini').onclick = function () { mapa(); }; $('#sigue').onclick = function () { var s = sug(); mapa(s ? s.mochila ? 'moch' : s.z : null); }; $('#accion').onclick = function () { if (W && cercaId()) mision(cercaId()); };
   function cercaId() { var j = W.jugador, m = 3.6, r = null; for (var k in Isla.PUN) { var d = Math.hypot(Isla.PUN[k].x - j.x, Isla.PUN[k].z - j.z); if (d < m) { m = d; r = k; } } return r; }
-  $('#bBaile').onclick = function () { W.baila(); this.blur(); }; var bs = $('#bSon'), psn = function () { bs.setAttribute('aria-pressed', D.sonido); bs.textContent = D.sonido ? 'Sonido: sí' : 'Sonido: no'; }; bs.onclick = function () { D.sonido = !D.sonido; guarda(); psn(); this.blur(); }; psn();
+  $$('.objetos button').forEach(function (b, i) { b.onclick = function () { W.usa(i + 1); this.blur(); }; }); $('#tirarse').onclick = function () { W.salta(); this.blur(); }; $('#bBus').onclick = function () { entra(); }; var bs = $('#bSon'), psn = function () { bs.setAttribute('aria-pressed', D.sonido); bs.textContent = D.sonido ? 'Sonido: sí' : 'Sonido: no'; }; bs.onclick = function () { D.sonido = !D.sonido; guarda(); psn(); this.blur(); }; psn();
 
   if (W) {
     var pal = $('#palanca'), id = null, mueve = function (e) { var r = pal.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2), l = Math.max(1, Math.hypot(dx, dy)); W.joy.x = dx / l; W.joy.y = -dy / l; pal.firstElementChild.style.transform = 'translate(' + dx / l * 36 + 'px,' + dy / l * 36 + 'px)'; };
@@ -193,6 +208,7 @@ Promise.race([document.fonts ? document.fonts.load('40px Lilita') : 0, new Promi
       if (!enMundo || !velo.hidden || document.hidden) return; var j = W.jugador, p = Isla.pct(j.x, j.z), e = 2.3; mc.fillStyle = '#1c6fe0'; mc.fillRect(0, 0, 220, 220); mc.drawImage(mapaCv(), 110 - p[0] * 4.4 * e * .5, 110 - p[1] * 4.4 * e * .5, 440 * e * .5, 440 * e * .5);
       $('#yo').style.transform = 'rotate(' + (Math.PI - j.dir) + 'rad)'; var s = sug(), m = $('#meta'); m.hidden = !s;
       if (s) { var t = Isla.PUN[s.id], q = Isla.pct(t.x, t.z), dx = (q[0] - p[0]) * 4.4 * e * .5 / 2.2, dy = (q[1] - p[1]) * 4.4 * e * .5 / 2.2, l = Math.max(Math.abs(dx), Math.abs(dy)); if (l > 44) { dx *= 44 / l; dy *= 44 / l; } m.style.left = 50 + dx + '%'; m.style.top = 50 + dy + '%'; var ds = $('#dist'); if (ds) ds.textContent = Math.round(Math.hypot(t.x - j.x, t.z - j.z)) + ' m'; }
+      $('#alt b').textContent = Math.round(W.altura()) + ' m'; $('#alt i').style.bottom = Math.min(100, W.altura()) + '%';
       var y = ((W.camara() % 6.2832) + 6.2832) % 6.2832; $('.brujula b').textContent = RU[Math.round(y / (Math.PI / 4)) % 8]; if (s) { var an = Math.atan2(-(Isla.PUN[s.id].x - j.x), -(Isla.PUN[s.id].z - j.z)), df = Math.atan2(Math.sin(y - an), Math.cos(y - an)); $('.brujula div').style.left = Math.max(2, Math.min(98, 50 + df / 1.6 * 50)) + '%'; }
       var lu = '', z = ZONAS.find(function (z) { var o = Isla.LUG[z.id]; return Math.hypot(o.x - j.x, o.z - j.z) < 27; }); lu = z ? z.n : 'Tierra de nadie'; if (lu !== ult) { ult = lu; $('#lugar').textContent = lu; }
     }, 125);
