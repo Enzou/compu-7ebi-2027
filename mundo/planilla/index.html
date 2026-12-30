@@ -11,7 +11,7 @@
 <body>
 <header class="barra"><div class="barra-in"><a class="marca" href="../../index.html"><span aria-hidden="true">💻</span> Ciencias de la Computación <small>7.º EBI · 2027</small></a><nav aria-label="Secciones"><a href="../index.html">Isla Bit</a><a href="../guia.html">Guía docente</a></nav></div></header>
 <main>
-<section class="hero"><p class="kicker">Para el docente</p><h1>Cuentas y resultados</h1><p class="sub">Cada estudiante entra con código y PIN. Los resultados llegan a tu planilla y los descargás en CSV.</p></section>
+<section class="hero"><p class="kicker">Para el docente</p><h1>Cuentas y resultados</h1><p class="sub">Cada estudiante entra con código y PIN, y abre cada isla con su clave. Los resultados llegan a tu planilla y los descargás en CSV.</p></section>
 <section class="caja"><h2>1. Crear la planilla</h2>
 <ol class="pasos">
 <li>Abrí <a href="https://sheets.new" target="_blank" rel="noopener">una planilla nueva de Google</a> y ponele nombre. No la compartas con estudiantes.</li>
@@ -35,6 +35,14 @@
 <li>Esa dirección va en el archivo <code>mundo/config.js</code> del sitio. Desde ese momento, Isla Bit pide código y PIN.</li>
 </ol>
 <p>Esa dirección no muestra tu planilla: solo recibe el avance y responde a quien tiene código y PIN.</p></section>
+<section class="caja"><h2>Abrir y cerrar islas</h2>
+<ul class="pasos">
+<li>La hoja <strong>Islas</strong> tiene una fila por unidad temática, con su clave. Para abrir una isla, dale esa clave al grupo.</li>
+<li>Podés escribir la clave que quieras. No importan las mayúsculas, los espacios ni los guiones. No repitas la misma en dos islas.</li>
+<li>Con «no» en <strong>Habilitada</strong> nadie entra, aunque tenga la clave. Con «sí» se vuelve a abrir.</li>
+<li>Si dejás la clave vacía, esa isla queda abierta para todos.</li>
+<li>Si cambiás una clave, quienes ya habían entrado tienen que escribir la nueva. El avance no se pierde.</li>
+</ul></section>
 <section class="caja"><h2>Descargar los resultados</h2>
 <ul class="pasos">
 <li>Menú <strong>Isla Bit → Descargar CSV</strong>. Son dos archivos: uno con una fila por estudiante y otro con una fila por misión hecha.</li>
@@ -43,9 +51,9 @@
 <li>Después de 10 intentos fallidos, un código se bloquea unos 30 minutos. <strong>Desbloquear códigos</strong> lo libera enseguida.</li>
 </ul></section>
 <section class="caja"><h2>Qué datos se guardan</h2>
-<p>Misiones, estrellas, errores, veces jugada, cofres, traje y fechas. Los nombres quedan solo en tu planilla y nunca llegan al sitio. Lo que escriben en las misiones tampoco se envía.</p>
+<p>Misiones, estrellas, errores, veces jugada, cofres, traje y fechas. También qué islas abrió. Los nombres quedan solo en tu planilla y nunca llegan al sitio. Lo que escriben en las misiones tampoco se envía.</p>
 <p>Son datos de menores: antes de usarlo, consultá en tu centro si hace falta avisar a las familias. Al terminar el año, podés borrar la planilla.</p>
-<p>Los resultados sirven para acompañar, no como prueba: el juego corre en la computadora de cada estudiante y alguien con conocimientos podría alterar su propio avance.</p></section>
+<p>Los resultados sirven para acompañar, no como prueba: el juego corre en la computadora de cada estudiante y alguien con conocimientos podría alterar su propio avance o saltear una clave.</p></section>
 </main>
 <script>
 fetch('Codigo.gs').then(function (r) { return r.text(); }).then(function (t) { document.getElementById('cod').value = t; });

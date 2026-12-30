@@ -16,14 +16,16 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
   var xp = function () { var s = P.cof.length * 15; for (var k in P.est) if (MI[k]) s += 60 + 20 * P.est[k]; return s; }, PN = 250;
   var nivel = function () { return 1 + Math.floor(xp() / PN); };
   var deZona = function (z) { return MISIONES.filter(function (m) { return m.z === z && !m.mochila; }); }, moch = MISIONES.filter(function (m) { return m.mochila; });
+  /* Se carga una isla por vez: Isla.id. Lo de las otras se ve en la pantalla de islas y en el Carnet. */
+  var AQ = Isla.id, ZQ = ZO[AQ], MIQ = MISIONES.filter(function (m) { return m.z === AQ; }), cofDe = function (z) { return COFRES.map(function (c, i) { return c[0] === z ? i : -1; }).filter(function (i) { return i > -1; }); }, abiertosDe = function (z) { return cofDe(z).filter(function (i) { return P.cof.indexOf(i) > -1; }).length; };
   var hechas = function (l) { return l.filter(function (m) { return P.est[m.id]; }).length; };
 
   /* Semana actual del curso, salteando los tres recesos */
   var semana = (function () { var hoy = new Date(), d = new Date(2027, 2, 1), n = 0, rec = ['2-22', '5-28', '8-20']; if (hoy < d) return 0; while (d <= hoy && n < 37) { if (rec.indexOf(d.getMonth() + '-' + d.getDate()) < 0) n++; d.setDate(d.getDate() + 7); } return n; })();
   var sug = function () {
-    if (P.sigue && MI[P.sigue] && !P.est[P.sigue]) return MI[P.sigue];
-    var num = function (m) { return +m.sem.match(/\d+/g).pop(); }, l = MISIONES.filter(function (m) { return !m.mochila && !P.est[m.id]; });
-    return l.find(function (m) { return semana && semana < 37 && num(m) >= semana; }) || l[0] || moch.find(function (m) { return !P.est[m.id]; }) || null;
+    if (P.sigue && MI[P.sigue] && MI[P.sigue].z === AQ && !P.est[P.sigue]) return MI[P.sigue];
+    var num = function (m) { return +m.sem.match(/\d+/g).pop(); }, l = MIQ.filter(function (m) { return !m.mochila && !P.est[m.id]; });
+    return l.find(function (m) { return semana && semana < 37 && num(m) >= semana; }) || l[0] || MIQ.find(function (m) { return !P.est[m.id]; }) || null;
   };
 
   /* ── Sonido ── */
@@ -44,7 +46,7 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
     vuelo: function (e) { document.body.dataset.v = e; viento(e === 'cae' ? .16 : e === 'vuela' ? .06 : e === 'bus' ? .03 : 0); $('#bSalto').textContent = e === 'cae' ? 'Abrir' : 'Saltar'; $('#tirarse').hidden = e !== 'bus'; if (e === 'cae') pista(toca ? 'Guiate con la palanca. Tocá Abrir para el planeador.' : 'Guiate con W A S D. Shift acelera y Espacio abre el planeador.'); if (e === 'vuela') pista(''); },
     item: function (n, t) { var b = $('#obj' + n); b.classList.remove('uso'); void b.offsetWidth; b.classList.add('uso'); $('#obj2').setAttribute('aria-pressed', t); },
     habla: function (n, d) { pista(n + ': ' + d); son('ok'); },
-    radar: function (d) { pista(d == null ? 'Ya abriste todos los cofres.' : 'Cofre más cercano: ' + d + ' m. Seguí el rayo celeste.'); },
+    radar: function (d) { pista(d == null ? 'Ya abriste todos los cofres de esta isla.' : 'Cofre más cercano: ' + d + ' m. Seguí el rayo celeste.'); },
     aterrizo: function () { pista('Buscá el rayo amarillo: ahí está tu misión.'); }
   }) : null; } catch (e) { console.error(e); W = null; }
   if (!W) document.body.classList.add('sin3d');
@@ -56,13 +58,16 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
   function pinta() {
     var n = nivel(), s = sug();
     $$('.hexa').forEach(function (e) { e.textContent = n; }); $$('.apodo').forEach(function (e) { e.textContent = apodo(); }); $$('.xp u').forEach(function (e) { e.style.width = (xp() % PN) / PN * 100 + '%'; });
-    $('.cuenta').textContent = hechas(MISIONES) + ' de ' + MISIONES.length + ' misiones · ' + P.cof.length + ' de ' + COFRES.length + ' cofres';
-    var g = $('#suger'); g.innerHTML = '';
-    if (s) g.append(h('p', { class: 'et', txt: semana && semana < 37 && !P.sigue ? 'Misión de esta semana' : 'Tu próxima misión' }), h('h2', { txt: s.n }), h('p', { txt: s.t }), h('p', { class: 'dz', style: '--z:' + ZO[s.z].col, txt: s.mochila ? 'Campamento Mochila' : ZO[s.z].n }), h('button', { type: 'button', class: 'btn sec', txt: 'Jugar solo esta misión', on: { click: function () { conCuenta(function () { mision(s.id); }); } } }));
-    else g.append(h('h2', { txt: '¡Isla despejada!' }), h('p', { txt: 'Completaste todas las misiones. Podés repetirlas para sumar estrellas.' }));
+    var ab = abierta(AQ), nc = abiertosDe(AQ), tc = cofDe(AQ).length; $('.tempo p').textContent = ZQ.mod; $('.tempo h1').textContent = ZQ.n; $('.bajada').textContent = ab ? ZQ.txt : 'Esta isla se abre con la clave que te da tu docente.';
+    $('.cuenta').textContent = hechas(MIQ) + ' de ' + MIQ.length + ' misiones · ' + nc + ' de ' + tc + ' cofres';
+    var bj = $('#jugar'); if (!bj.disabled) bj.textContent = !ab ? 'Poner la clave' : W ? '¡A la isla!' : 'Ver misiones';
+    var g = $('#suger'); g.innerHTML = ''; var otra = function (x) { return h('button', { type: 'button', class: 'btn sec', txt: x, on: { click: function () { conCuenta(function () { islas(); }); } } }); };
+    if (!ab) g.append(h('p', { class: 'et', txt: 'Isla cerrada' }), h('h2', { txt: 'Falta la clave' }), h('p', { txt: 'Pedísela a tu docente o elegí otra isla que ya tengas abierta.' }), otra('Ver las islas'));
+    else if (s) g.append(h('p', { class: 'et', txt: semana && semana < 37 && !P.sigue ? 'Misión de esta semana' : 'Tu próxima misión' }), h('h2', { txt: s.n }), h('p', { txt: s.t }), s.mochila ? h('p', { class: 'dz', style: '--z:#ffb35c', txt: 'Campamento Mochila' }) : '', h('button', { type: 'button', class: 'btn sec', txt: 'Jugar solo esta misión', on: { click: function () { conCuenta(function () { mision(s.id); }); } } }), otra('Cambiar de isla'));
+    else g.append(h('h2', { txt: '¡Isla despejada!' }), h('p', { txt: 'Completaste todas las misiones de ' + ZQ.n + '. Podés repetirlas para sumar estrellas.' }), otra('Elegir otra isla'));
     var q = $('#sigue'); q.innerHTML = ''; if (s) q.append(h('small', { txt: s.mochila ? 'Campamento Mochila' : ZO[s.z].n }), h('b', { txt: s.n }), h('span', { id: 'dist' })); q.hidden = !s;
-    var tz = ZONAS.filter(function (z) { var l = deZona(z.id); return hechas(l) < l.length; }).length, no = MISIONES.filter(function (m) { return !m.mochila; }), nh = hechas(no);
-    $('#cT').textContent = tz; $('#cM').textContent = hechas(MISIONES); $('#cC').textContent = P.cof.length; $('#esc-n').textContent = nh + ' / ' + no.length; $('#esc-b').style.width = nh / no.length * 100 + '%'; $('#xp-n').textContent = xp() % PN + ' / ' + PN;
+    var tz = ZONAS.filter(function (z) { var l = deZona(z.id); return hechas(l) === l.length; }).length, no = deZona(AQ), nh = hechas(no);
+    $('#cT').textContent = tz + '/' + ZONAS.length; $('#cM').textContent = hechas(MIQ) + '/' + MIQ.length; $('#cC').textContent = nc + '/' + tc; $('#esc-n').textContent = nh + ' / ' + no.length; $('#esc-b').style.width = nh / no.length * 100 + '%'; $('#xp-n').textContent = xp() % PN + ' / ' + PN;
     if (W) W.estado(function (id) { return P.est[id]; }, function (i) { return P.cof.indexOf(i) > -1; }, s && s.id);
   }
   var subio = function (antes, aca) { var n = nivel(), aviso = aca || avisar; if (n > antes) { son('gana'); aviso('¡Nivel ' + n + '!', '', 'nivel-a'); TRAJES.forEach(function (t) { if (t.niv > antes && t.niv <= n) aviso('Traje nuevo: ' + t.n, 'Ponételo en Trajes.', t.r); }); } };
@@ -111,8 +116,8 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
       panel.classList.add('gano'); var premios = h('div', { class: 'premios' }); subio(nv, function (a, b, c) { premios.append(h('p', { class: c }, h('b', { txt: a }), b ? h('span', { txt: b }) : null)); });
       cuerpo.append(h('div', { class: 'victoria' }, h('p', { class: 'gran', txt: limpia ? '¡Zona despejada!' : '¡Misión cumplida!' }), h('p', { class: 'estrellas', role: 'img', 'aria-label': est + ' de 3 estrellas' }, [1, 2, 3].map(function (i) { return h('i', { class: i <= est ? 'on' : '', txt: '★' }); })),
         h('p', { class: 'mas', txt: gan ? '+' + gan + ' XP' : 'Ya tenías esta misión con ' + antes + (antes === 1 ? ' estrella' : ' estrellas') }),
-        h('p', { txt: limpia ? 'La tormenta se fue de ' + z.n + '.' : est < 3 ? 'Repetila con menos errores para ganar 3 estrellas.' : 'La resolviste casi sin errores.' }),
-        premios, h('div', { class: 'fila-b' }, h('button', { type: 'button', class: 'btn', txt: enMundo ? 'Seguir explorando' : 'Listo', on: { click: cierra } }), s ? h('button', { type: 'button', class: 'btn sec', txt: 'Siguiente: ' + s.n, on: { click: function () { cierra(); mision(s.id); } } }) : null, h('button', { type: 'button', class: 'btn sec', txt: 'Repetir', on: { click: function () { cierra(); mision(id); } } }))));
+        h('p', { txt: limpia ? 'La tormenta se fue de ' + z.n + '. ¡Isla completa!' : est < 3 ? 'Repetila con menos errores para ganar 3 estrellas.' : 'La resolviste casi sin errores.' }),
+        premios, h('div', { class: 'fila-b' }, h('button', { type: 'button', class: 'btn', txt: enMundo ? 'Seguir explorando' : 'Listo', on: { click: cierra } }), s ? h('button', { type: 'button', class: 'btn sec', txt: 'Siguiente: ' + s.n, on: { click: function () { cierra(); mision(s.id); } } }) : h('button', { type: 'button', class: 'btn sec', txt: 'Elegir otra isla', on: { click: function () { cierra(); islas(); } } }), h('button', { type: 'button', class: 'btn sec', txt: 'Repetir', on: { click: function () { cierra(); mision(id); } } }))));
       alCerrar = function () { if (id === 'm7d' && enMundo && W && !antes) { W.despega(); pista('¡Despegó tu proyecto!'); } };
       $('.btn', cuerpo).focus({ preventScroll: true });
     }
@@ -125,7 +130,7 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
   function capa(s) {
     var n = 'http://www.w3.org/2000/svg', g = document.createElementNS(n, 'svg'), t = '', i; g.setAttribute('viewBox', '0 0 100 100'); g.setAttribute('aria-hidden', 'true');
     for (i = 1; i < 8; i++) t += '<path class="cu" d="M' + i * 12.5 + ' 0V100M0 ' + i * 12.5 + 'H100"/>'; for (i = 0; i < 8; i++) t += '<text x="' + (i * 12.5 + 6.2) + '" y="3.4">' + 'ABCDEFGH'[i] + '</text><text x="1.6" y="' + (i * 12.5 + 7) + '">' + (i + 1) + '</text>';
-    ZONAS.forEach(function (z) { var l = deZona(z.id), q = Isla.pct(Isla.LUG[z.id].x, Isla.LUG[z.id].z), f = 1 - hechas(l) / l.length; if (f) t += '<circle class="to" cx="' + q[0] + '" cy="' + q[1] + '" r="9.4" style="opacity:' + (.25 + .4 * f) + '"/>'; });
+    [ZQ].forEach(function (z) { var l = deZona(z.id), q = Isla.pct(Isla.LUG[z.id].x, Isla.LUG[z.id].z), f = 1 - hechas(l) / l.length; if (f) t += '<circle class="to" cx="' + q[0] + '" cy="' + q[1] + '" r="15.5" style="opacity:' + (.25 + .4 * f) + '"/>'; });
     if (s) { var p = Isla.pct(Isla.PUN[s.id].x, Isla.PUN[s.id].z); t += '<circle class="ci" cx="' + p[0] + '" cy="' + p[1] + '" r="6"/>'; }
     var r = enMundo && W && W.ruta(); if (r) { var a = Isla.pct(-Math.sin(r.a) * r.l, -Math.cos(r.a) * r.l), b = Isla.pct(Math.sin(r.a) * r.l, Math.cos(r.a) * r.l); t += '<line class="ru" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }
     g.innerHTML = t; return g;
@@ -133,7 +138,7 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
   function mapa(zid) {
     var s = sug(), cv = h('canvas', { width: 440, height: 440, 'aria-hidden': 'true' }); cv.getContext('2d').drawImage(mapaCv(), 0, 0);
     var caja = h('div', { class: 'isla' }, cv, capa(s)), lista = h('div', { class: 'lista' });
-    var L = ZONAS.concat([{ id: 'moch', n: 'Campamento Mochila', mod: 'Mochila de recursos digitales', col: '#ffb35c', txt: 'Herramientas para todo el año, con los simuladores de la web.' }]);
+    var L = [ZQ].concat(AQ === 'intro' ? [{ id: 'moch', n: 'Campamento Mochila', mod: 'Mochila de recursos digitales', col: '#ffb35c', txt: 'Herramientas para todo el año, con los simuladores de la web.' }] : []);
     L.forEach(function (z) {
       var p = z.id === 'moch' ? Isla.camp : Isla.LUG[z.id], q = Isla.pct(p.x, p.z), l = z.id === 'moch' ? moch : deZona(z.id), n = hechas(l);
       var b = h('button', { type: 'button', class: 'pin' + (n === l.length ? ' ok' : '') + (z.id === 'moch' ? ' chico' : ''), 'data-z': z.id, style: 'left:' + q[0] + '%;top:' + q[1] + '%;--z:' + z.col, on: { click: function () { ver(z.id); } } }, h('b', { txt: z.id === 'moch' ? 'Mochila' : z.n }), h('span', { txt: n + '/' + l.length })); caja.append(b);
@@ -145,7 +150,7 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
         h('ul', {}, l.map(function (m) { var e = P.est[m.id]; return h('li', { class: e ? 'ok' : '' }, h('button', { type: 'button', on: { click: function () { cierra(); mision(m.id); } } }, h('b', { txt: m.n }), h('span', { txt: m.t }), h('small', { txt: e ? '★'.repeat(e) + '☆'.repeat(3 - e) : m.mochila ? 'Todo el año' : 'Semana ' + m.sem }))); }))].filter(Boolean));
       lista.scrollTop = 0;
     }
-    abre('mapa', [h('header', {}, h('h2', { id: 'ptit', txt: 'Mapa de misiones' }), X()), h('div', { class: 'mapa-g' }, caja, lista)]); ver(zid || (s ? s.mochila ? 'moch' : s.z : 'intro'));
+    abre('mapa', [h('header', {}, h('h2', { id: 'ptit', txt: 'Mapa de ' + ZQ.n }), h('button', { type: 'button', class: 'btn sec', txt: 'Cambiar de isla', on: { click: function () { islas(); } } }), X()), h('div', { class: 'mapa-g' }, caja, lista)]); ver(L.some(function (z) { return z.id === zid; }) ? zid : s && s.mochila ? 'moch' : AQ);
   }
 
   /* ── Trajes ── */
@@ -184,8 +189,8 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
   function ayuda() {
     var f = function (a, b) { return h('div', {}, h('dt', { txt: a }), h('dd', { txt: b })); };
     abre('ayuda', [h('header', {}, h('h2', { id: 'ptit', txt: 'Cómo se juega' }), X()),
-      h('p', { txt: 'El ómnibus volador cruza la isla. Tirate donde quieras, caminá hasta un rombo amarillo y resolvé la misión. Cuando completás todas las de una zona, la tormenta se va.' }),
-      h('dl', { class: 'teclas' }, f('W A S D o flechas', 'Caminar'), f('Shift', 'Correr'), f('Espacio', 'Tirarse del ómnibus, abrir el planeador y saltar'), f('1', 'Trampolín: te lanza al aire y volvés a planear'), f('2', 'Patineta voladora para ir más rápido'), f('3', 'Radar: marca el cofre más cercano'), f('Mouse', 'Mirar alrededor. Hacé clic en la isla para usarlo y Esc para soltarlo'), f('E o clic', 'Jugar la misión o abrir el cofre que tenés al lado'), f('Rueda', 'Acercar o alejar la cámara'), f('M', 'Abrir el mapa y volar a otra zona'), f('4 o B', 'Bailar'), f('En el celular', 'Palanca a la izquierda, saltar a la derecha y arrastrar para mirar')),
+      h('p', { txt: 'Cada isla trabaja una unidad y se abre con la clave que da tu docente. El ómnibus volador la cruza: tirate donde quieras, caminá hasta un rombo amarillo y resolvé la misión. Cuando completás todas, la tormenta se va.' }),
+      h('dl', { class: 'teclas' }, f('W A S D o flechas', 'Caminar'), f('Shift', 'Correr'), f('Espacio', 'Tirarse del ómnibus, abrir el planeador y saltar'), f('1', 'Trampolín: te lanza al aire y volvés a planear'), f('2', 'Patineta voladora para ir más rápido'), f('3', 'Radar: marca el cofre más cercano'), f('Mouse', 'Mirar alrededor. Hacé clic en la isla para usarlo y Esc para soltarlo'), f('E o clic', 'Jugar la misión o abrir el cofre que tenés al lado'), f('Rueda', 'Acercar o alejar la cámara'), f('M', 'Abrir el mapa o cambiar de isla'), f('4 o B', 'Bailar'), f('En el celular', 'Palanca a la izquierda, saltar a la derecha y arrastrar para mirar')),
       h('h3', { txt: 'Estrellas y cofres' }), h('p', { txt: 'Con 1 error o ninguno ganás 3 estrellas. Los cofres brillan y suenan cuando te acercás. Cada uno esconde una palabra del glosario.' }),
       W ? h('div', { class: 'fila-b' }, h('label', { for: 'cal', txt: 'Calidad gráfica' }), h('select', { id: 'cal', on: { change: function () { W.calidad(+this.value); } } }, [[2, 'Alta'], [1, 'Media'], [0, 'Baja, para equipos lentos']].map(function (o) { return h('option', { value: o[0], txt: o[1], selected: W.calidad() === o[0] }); }))) : null,
       W ? h('div', { class: 'fila-b' }, h('label', { for: 'sens', txt: 'Sensibilidad del mouse' }), h('input', { id: 'sens', type: 'range', min: '0.3', max: '2.5', step: '0.1', value: D.sens || 1, on: { input: function () { D.sens = +this.value; guarda(); ajusta(); } } }), h('label', { class: 'inv' }, h('input', { type: 'checkbox', checked: !!D.inv, on: { change: function () { D.inv = this.checked; guarda(); ajusta(); } } }), 'Invertir arriba y abajo')) : null,
@@ -201,14 +206,49 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
     abre('ingreso', [h('header', {}, h('h2', { id: 'ptit', txt: 'Entrá a Isla Bit' }), X()), h('p', { txt: 'Usá el código y el PIN que te dio tu docente.' }),
       h('form', { on: { submit: function (e) { e.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Entrando…'; er.textContent = ''; CU.entra(c.value, p.value).then(function (x) { b.disabled = false; b.textContent = 'Entrar'; if (!x) { cierra(); if (luego) luego(); return; }
         er.textContent = { datos: 'El código o el PIN no coinciden. Revisalos y probá de nuevo.', bloqueado: 'Hubo muchos intentos con ese código. Esperá media hora o avisale a tu docente.', red: 'No hay conexión con la planilla. Revisá internet y probá de nuevo.' }[x] || 'No se pudo entrar. Probá de nuevo en un minuto.'; p.value = ''; p.focus(); }); } } },
-        h('label', { for: 'inC', txt: 'Código' }), c, h('label', { for: 'inP', txt: 'PIN' }), p, er, h('div', { class: 'fila-b' }, b, h('button', { type: 'button', class: 'btn sec', txt: 'Jugar sin cuenta', on: { click: function () { sinCuenta = true; cierra(); if (luego) luego(); } } }))),
+        h('label', { for: 'inC', txt: 'Código' }), c, h('label', { for: 'inP', txt: 'PIN' }), p, er, h('div', { class: 'fila-b' }, b, h('button', { type: 'button', class: 'btn sec', txt: 'Jugar sin cuenta', on: { click: function () { sinCuenta = true; sessionStorage.setItem('isla-bit-libre', 1); cierra(); if (luego) luego(); } } }))),
       h('p', { class: 'nota', txt: 'Se guardan tus misiones, estrellas, errores, cofres y fechas. Solo los ve tu docente.' })]); setTimeout(function () { c.focus(); }, 60);
   }
-  var sinCuenta = false; function salir() { var b = this; if (b && b.tagName) { b.disabled = true; b.textContent = 'Guardando…'; } CU.sale().then(function (ok) { perfilLibre(); sinCuenta = false; guarda(); cierra(); if (enMundo) $('#bInicio').click(); usa(); avisar('Cerraste la sesión', ok ? 'Tu avance quedó guardado.' : 'No se pudo enviar. Quedó en este equipo y se manda cuando vuelvas a entrar acá.'); }); }
+  var sinCuenta = !!sessionStorage.getItem('isla-bit-libre'); function salir() { var b = this; if (b && b.tagName) { b.disabled = true; b.textContent = 'Guardando…'; } CU.sale().then(function (ok) { perfilLibre(); sinCuenta = false; sessionStorage.removeItem('isla-bit-libre'); guarda(); cierra(); if (enMundo) $('#bInicio').click(); usa(); avisar('Cerraste la sesión', ok ? 'Tu avance quedó guardado.' : 'No se pudo enviar. Quedó en este equipo y se manda cuando vuelvas a entrar acá.'); }); }
   var conCuenta = function (f) { if (CU && !CU.quien() && !sinCuenta) ingreso('', f); else f(); };
-  CU = window.Cuentas ? Cuentas({ perfil: function () { return P; }, estado: function () { cuenta(); }, listo: function () { guarda(); usa(); }, vencio: function vencio(c) { cuenta(); if (!velo.hidden) return setTimeout(vencio, 1500, c); if (CU.quien()) return; usa(); ingreso('Pasó mucho tiempo. Volvé a entrar para seguir guardando.'); $('#inC').value = c; },
+  CU = window.Cuentas ? Cuentas({ perfil: function () { return P; }, estado: function () { cuenta(); }, listo: function () { guarda(); usa(); revisa(); }, vencio: function vencio(c) { cuenta(); if (!velo.hidden) return setTimeout(vencio, 1500, c); if (CU.quien()) return; usa(); ingreso('Pasó mucho tiempo. Volvé a entrar para seguir guardando.'); $('#inC').value = c; },
     abre: function (c) { var k = '@' + c, n = !D.perfiles[k]; D.activo = k; P = D.perfiles[k] = D.perfiles[k] || nuevo(); return n; } }) : null;
   if (CU && CU.quien()) CU.sigue(); else if (D.activo[0] === '@') perfilLibre(); cuenta();
+
+  /* ── Islas: cada una se abre con su clave ── */
+  var todas = !CU; /* sin planilla no hay claves */
+  function abierta(z) { return todas || !!(P.isl && P.isl[z]); }
+  /* pregunta a la planilla qué islas siguen abiertas; sin conexión vale lo último que se supo */
+  function revisa() { if (!CU) return Promise.resolve(); var q = P; return CU.islas(P.isl || {}).then(function (r) { if (r === 'todas') todas = true; else if (r && q === P) { if (JSON.stringify(r) !== JSON.stringify(P.isl || {})) { P.isl = r; guarda(); } } pinta(); }); }
+  function viaja(z) {
+    if (z === AQ) { cierra(); return entra(); }
+    try { localStorage.setItem('isla-bit-isla', z); sessionStorage.setItem('isla-bit-ir', 1); } catch (e) {} guarda();
+    $('#ptit').textContent = 'Viajando a ' + ZO[z].n + '…'; location.href = location.pathname + '?isla=' + z + (par.has('sin3d') ? '&sin3d' : '');
+  }
+  var minis = {}; function mini(z, cv) { if (!minis[z]) { minis[z] = document.createElement('canvas'); minis[z].width = minis[z].height = 150; Isla.terreno(z).pintaMapa(minis[z]); } cv.getContext('2d').drawImage(minis[z], 0, 0); }
+  function islas(msj, luego) {
+    var cl = h('input', { id: 'inK', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: 30, required: true, placeholder: 'Por ejemplo: LUPA-000' }), er = h('p', { class: 'cta-err' + (msj ? ' info' : ''), role: 'alert', txt: msj || '' }), b = h('button', { class: 'btn', txt: 'Abrir isla' }), g = h('div', { class: 'islas' });
+    var f = h('form', { class: 'clave', on: { submit: function (e) {
+      e.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Abriendo…'; er.textContent = ''; er.classList.remove('info');
+      CU.isla(cl.value).then(function (x) {
+        b.disabled = false; b.textContent = 'Abrir isla'; if (x.e) { son('mal'); er.textContent = { datos: 'Esa clave no abre ninguna isla. Revisala y probá de nuevo.', cerrada: 'Esa isla está cerrada por ahora. Avisale a tu docente.', bloqueado: 'Hubo muchos intentos. Esperá unos minutos o avisale a tu docente.', red: 'No hay conexión con la planilla. Revisá internet y probá de nuevo.' }[x.e] || 'No se pudo abrir. Probá de nuevo en un minuto.'; cl.focus(); cl.select(); return; }
+        P.isl = Object.assign({}, P.isl, x); guarda(); son('gana'); pinta(); var ids = Object.keys(x); if (luego && x[AQ]) { cierra(); return luego(); } if (ids.length === 1) return viaja(ids[0]); cl.value = ''; dib();
+      });
+    } } }, h('label', { for: 'inK', txt: 'Clave de la isla' }), cl, b);
+    function dib() {
+      g.innerHTML = ''; f.hidden = todas || ZONAS.every(function (z) { return abierta(z.id); });
+      ZONAS.forEach(function (z, i) {
+        var a = abierta(z.id), l = MISIONES.filter(function (m) { return m.z === z.id; }), n = hechas(l), cv = h('canvas', { width: 150, height: 150, 'aria-hidden': 'true' });
+        g.append(h('button', { type: 'button', class: 'isl' + (a ? '' : ' cerr') + (n === l.length ? ' lista-ok' : ''), style: '--z:' + z.col, on: { click: function () { if (a) { son('clic'); return viaja(z.id); } er.classList.add('info'); er.textContent = 'Para entrar a ' + z.n + ' escribí la clave que te dio tu docente.'; cl.focus(); } } },
+          h('span', { class: 'fo' }, cv, a ? null : h('i', { html: '<svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6 10V8a6 6 0 0 1 12 0v2h2v12H4V10zm3 0h6V8a3 3 0 0 0-6 0zm2 4v4h2v-4z"/></svg>' })),
+          h('small', { txt: z.mod }), h('b', { txt: z.n }), h('span', { class: 'es', txt: a ? n + ' de ' + l.length + ' misiones' : 'Cerrada: pedí la clave' })));
+        setTimeout(function () { mini(z.id, cv); }, 40 + i * 30);
+      });
+    }
+    abre('islas-p', [h('header', {}, h('h2', { id: 'ptit', txt: 'Elegí tu isla' }), X()), f, er, g]); dib();
+    var antes = JSON.stringify(P.isl); revisa().then(function () { if (g.isConnected && (todas || JSON.stringify(P.isl) !== antes)) dib(); }); if (!f.hidden && !toca) setTimeout(function () { cl.focus(); }, 60);
+  }
+  var conIsla = function (f) { if (abierta(AQ)) f(); else islas(P.isl && Object.keys(P.isl).length ? '' : 'Escribí la clave que te dio tu docente para abrir tu primera isla.', f); };
 
   /* ── Navegación ── */
   function entra(x, z) {
@@ -216,9 +256,9 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
     enMundo = true; document.body.className = 'mundo'; $('#lobby').hidden = true; $('#hud').hidden = false; W.modo('mundo'); W.permite(true); $('.accion').hidden = true;
     if (x == null) { var s = sug(), p = s ? Isla.PUN[s.id] : { x: 0, z: 0 }; W.sube(p.x, p.z); son('bocina'); pista('Elegí dónde caer. El rayo amarillo marca tu misión.'); } else W.vuela(x, z); if (document.activeElement) document.activeElement.blur(); pinta();
   }
-  $('#jugar').onclick = function () { son('clic'); conCuenta(function () { entra(); if (W) W.captura(); }); };
+  $('#jugar').onclick = function () { son('clic'); conCuenta(function () { conIsla(function () { entra(); if (W) W.captura(); }); }); };
   $('#bInicio').onclick = function () { enMundo = false; document.body.className = 'lobby'; $('#hud').hidden = true; viento(0); $('#lobby').hidden = false; W.modo('lobby'); pinta(); };
-  var IR = { mapa: function () { conCuenta(function () { mapa(); }); }, trajes: trajes, carnet: carnet, ayuda: ayuda }; $$('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { son('clic'); IR[b.dataset.ir](); }); });
+  var IR = { mapa: function () { mapa(); }, islas: function () { conCuenta(function () { islas(); }); }, trajes: trajes, carnet: carnet, ayuda: ayuda }; $$('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { son('clic'); IR[b.dataset.ir](); }); });
   $('#mini').onclick = function () { mapa(); }; $('#sigue').onclick = function () { var s = sug(); mapa(s ? s.mochila ? 'moch' : s.z : null); }; $('#accion').onclick = function () { W.actua(); };
   $$('.objetos button').forEach(function (b, i) { b.onclick = function () { W.usa(i + 1); this.blur(); }; }); $('#tirarse').onclick = function () { W.salta(); this.blur(); }; $('#bBus').onclick = function () { entra(); }; var bs = $('#bSon'), psn = function () { bs.setAttribute('aria-pressed', D.sonido); bs.textContent = D.sonido ? 'Sonido: sí' : 'Sonido: no'; }; bs.onclick = function () { D.sonido = !D.sonido; guarda(); psn(); this.blur(); }; psn();
 
@@ -230,18 +270,20 @@ Promise.all([Promise.race([document.fonts ? document.fonts.load('40px Lilita').c
     /* minimapa y brújula, 8 veces por segundo */
     var mc = $('#mini canvas').getContext('2d'), RU = ['N', 'NO', 'O', 'SO', 'S', 'SE', 'E', 'NE'], ult = '';
     setInterval(function () {
-      if (!enMundo || !velo.hidden || document.hidden) return; var j = W.jugador, p = Isla.pct(j.x, j.z), e = 2.3; mc.fillStyle = '#1c6fe0'; mc.fillRect(0, 0, 220, 220); mc.drawImage(mapaCv(), 110 - p[0] * 4.4 * e * .5, 110 - p[1] * 4.4 * e * .5, 440 * e * .5, 440 * e * .5);
+      if (!enMundo || !velo.hidden || document.hidden) return; var j = W.jugador, p = Isla.pct(j.x, j.z), e = 1.45; mc.fillStyle = '#1c6fe0'; mc.fillRect(0, 0, 220, 220); mc.drawImage(mapaCv(), 110 - p[0] * 4.4 * e * .5, 110 - p[1] * 4.4 * e * .5, 440 * e * .5, 440 * e * .5);
       $('#yo').style.transform = 'rotate(' + (Math.PI - j.dir) + 'rad)'; var s = sug(), m = $('#meta'); m.hidden = !s;
       if (s) { var t = Isla.PUN[s.id], q = Isla.pct(t.x, t.z), dx = (q[0] - p[0]) * 4.4 * e * .5 / 2.2, dy = (q[1] - p[1]) * 4.4 * e * .5 / 2.2, l = Math.max(Math.abs(dx), Math.abs(dy)); if (l > 44) { dx *= 44 / l; dy *= 44 / l; } m.style.left = 50 + dx + '%'; m.style.top = 50 + dy + '%'; var ds = $('#dist'); if (ds) ds.textContent = Math.round(Math.hypot(t.x - j.x, t.z - j.z)) + ' m'; }
       $('#alt b').textContent = Math.round(W.altura()) + ' m'; $('#alt i').style.bottom = Math.min(100, W.altura()) + '%';
       var y = ((W.camara() % 6.2832) + 6.2832) % 6.2832; $('.brujula b').textContent = RU[Math.round(y / (Math.PI / 4)) % 8]; if (s) { var an = Math.atan2(-(Isla.PUN[s.id].x - j.x), -(Isla.PUN[s.id].z - j.z)), df = Math.atan2(Math.sin(y - an), Math.cos(y - an)); $('.brujula div').style.left = Math.max(2, Math.min(98, 50 + df / 1.6 * 50)) + '%'; }
-      var lu = '', z = ZONAS.find(function (z) { var o = Isla.LUG[z.id]; return Math.hypot(o.x - j.x, o.z - j.z) < 27; }); lu = z ? z.n : 'Tierra de nadie'; if (lu !== ult) { ult = lu; $('#lugar').textContent = lu; }
+      var lu = '', z = ZONAS.find(function (z) { var o = Isla.LUG[z.id]; return Math.hypot(o.x - j.x, o.z - j.z) < 27; }); lu = z ? z.n : 'Afueras de la isla'; if (lu !== ult) { ult = lu; $('#lugar').textContent = lu; }
     }, 125);
   }
   $('#jugar').disabled = false; $('#jugar').textContent = W ? '¡A la isla!' : 'Ver misiones';
 
-  window._app = { W: W, mision: mision, mapa: mapa, trajes: trajes, carnet: carnet, entra: entra, P: function () { return P; }, pinta: pinta };
+  window._app = { W: W, mision: mision, mapa: mapa, trajes: trajes, carnet: carnet, entra: entra, islas: islas, P: function () { return P; }, pinta: pinta };
   if (W) W.traje(P.traje); pinta();
-  /* Enlaces directos para compartir: ?mision=m3a · ?zona=m3 */
-  if (MI[par.get('mision')]) conCuenta(function () { mision(par.get('mision')); }); else if (ZO[par.get('zona')]) mapa(par.get('zona'));
+  /* Enlaces directos para compartir: ?mision=m3a · ?zona=m3 · ?isla=m3 */
+  var ir = sessionStorage.getItem('isla-bit-ir'); sessionStorage.removeItem('isla-bit-ir'); revisa();
+  var pide = MI[par.get('mision')] ? function () { mision(par.get('mision')); } : ZO[par.get('zona')] ? function () { mapa(); } : ir ? function () { entra(); } : null;
+  if (pide) conCuenta(function () { conIsla(pide); });
 });

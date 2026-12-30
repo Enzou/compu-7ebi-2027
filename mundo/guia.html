@@ -11,31 +11,33 @@
 <body>
 <header class="barra"><div class="barra-in"><a class="marca" href="../index.html"><span aria-hidden="true">💻</span> Ciencias de la Computación <small>7.º EBI · 2027</small></a><nav aria-label="Secciones"><a href="index.html">Isla Bit</a><a href="../teoria.html">Teoría</a><a href="../recursos.html">Recursos</a></nav></div></header>
 <main>
-<section class="hero"><p class="kicker">Para el docente</p><h1>Guía de Isla Bit</h1><p class="sub">Qué misión corresponde a cada semana y cómo compartirla.</p></section>
+<section class="hero"><p class="kicker">Para el docente</p><h1>Guía de Isla Bit</h1><p class="sub">Una isla por unidad temática. Vos decidís cuándo se abre cada una.</p></section>
 <section class="caja"><h2>Cómo usarla en clase</h2>
 <ul class="pasos">
-<li><strong>Una misión por tema:</strong> copiá el enlace de la tabla y pegalo en Schoology. Abre esa misión directamente.</li>
-<li><strong>Exploración libre:</strong> compartí el inicio de Isla Bit. Durante el año sugiere la misión de la semana según el cronograma.</li>
+<li><strong>Abrir una isla:</strong> dale al grupo la clave de esa unidad. Las claves están en la hoja Islas de <a href="planilla/index.html">tu planilla</a>. Cada estudiante la escribe una sola vez.</li>
+<li><strong>Cerrar una isla:</strong> escribí «no» en la columna Habilitada, o cambiá la clave. El avance no se pierde.</li>
+<li><strong>Una misión por tema:</strong> copiá el enlace de la tabla y pegalo en Schoology. Abre esa misión directamente. Si la isla está cerrada, primero pide la clave.</li>
+<li><strong>Exploración libre:</strong> compartí el inicio de Isla Bit. Cada estudiante elige entre las islas que tiene abiertas.</li>
 <li><strong>Sin 3D:</strong> si un equipo va lento, abrí <a href="index.html?sin3d">la versión sin 3D</a>. Se juega desde el mapa.</li>
 <li><strong>Ver el avance:</strong> cada estudiante abre su Carnet y lo guarda en PDF o entrega una captura. Si querés recibir los resultados de todo el grupo, <a href="planilla/index.html">conectá una planilla de Google</a>: cada estudiante entra con código y PIN y vos descargás un CSV.</li>
 <li><strong>Cambio de computadora:</strong> con cuenta, alcanza con entrar en el otro equipo. Sin cuenta, el progreso queda en el navegador y se retoma con el código del Carnet.</li>
 </ul></section>
 <section class="caja"><h2>Misiones</h2><div class="tabla"><table><thead><tr><th>Semana</th><th>Misión</th><th>Tema</th><th>Enlace</th></tr></thead><tbody id="t"></tbody></table></div></section>
 </main>
-<script src="misiones.js?v=6"></script>
+<script src="misiones.js?v=8"></script>
 <script>
 (function () {
   var t = document.getElementById('t'), base = location.href.replace(/guia\.html.*$/, ''), el = function (n, x) { var e = document.createElement(n); if (x) e.textContent = x; return e; };
-  var grupo = function (nom, l) {
-    var r = el('tr'), c = el('th', nom); c.colSpan = 4; c.scope = 'colgroup'; r.className = 'zona'; r.append(c); t.append(r);
+  var copia = function (txt, nom, u) { var b = el('button', txt); b.type = 'button'; b.className = 'btn-sec'; b.setAttribute('aria-label', txt + ': ' + nom); b.onclick = function () { navigator.clipboard.writeText(u).then(function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = txt; }, 1800); }, function () { prompt('Copiá el enlace:', u); }); }; return b; };
+  var grupo = function (nom, l, z) {
+    var r = el('tr'), c = el('th', nom); c.colSpan = 3; c.scope = 'colgroup'; r.className = 'zona'; var ti = el('td'); if (z) ti.append(copia('Copiar enlace de la isla', nom, base + '?isla=' + z)); r.append(c, ti); t.append(r);
     l.forEach(function (m) {
-      var r = el('tr'), a = el('a', m.n), u = base + '?mision=' + m.id, b = el('button', 'Copiar enlace'), td = el('td'), tb = el('td'); a.href = u; td.append(a); b.type = 'button'; b.className = 'btn-sec'; b.setAttribute('aria-label', 'Copiar enlace de ' + m.n);
-      b.onclick = function () { navigator.clipboard.writeText(u).then(function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar enlace'; }, 1800); }, function () { prompt('Copiá el enlace:', u); }); };
-      tb.append(b); r.append(el('td', m.sem), td, el('td', m.t), tb); t.append(r);
+      var r = el('tr'), a = el('a', m.n), u = base + '?mision=' + m.id, td = el('td'), tb = el('td'); a.href = u; td.append(a);
+      tb.append(copia('Copiar enlace', m.n, u)); r.append(el('td', m.sem), td, el('td', m.t), tb); t.append(r);
     });
   };
-  ZONAS.forEach(function (z) { grupo(z.mod + ' · ' + z.n, MISIONES.filter(function (m) { return m.z === z.id && !m.mochila; })); });
-  grupo('Mochila de recursos digitales · Campamento Mochila', MISIONES.filter(function (m) { return m.mochila; }));
+  ZONAS.forEach(function (z) { grupo(z.mod + ' · ' + z.n, MISIONES.filter(function (m) { return m.z === z.id && !m.mochila; }), z.id); });
+  grupo('Mochila de recursos digitales · Campamento Mochila (en Plaza Partida)', MISIONES.filter(function (m) { return m.mochila; }));
 })();
 </script>
 </body>

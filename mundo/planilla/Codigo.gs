@@ -53,10 +53,22 @@ var MISIONES = [
   ["k4","Inventario ordenado","Mochila de recursos digitales","","Carpetas y archivos"],
   ["k5","Base en la nube","Mochila de recursos digitales","","Google Drive"]
 ];
+var ISLAS = [
+  ["intro","Plaza Partida","Módulo introductorio"],
+  ["m1","Fuerte Firewall","1. Ciudadanía digital"],
+  ["m2","Puerto Paquete","2. Dispositivos e Internet"],
+  ["m3","Barranco Binario","3. Datos e información"],
+  ["m4","Altos Algoritmo","4. Algoritmos"],
+  ["m5","Barrio Bloque","5. Programación"],
+  ["m6","Nevado Neuronal","6. Inteligencia artificial"],
+  ["m7","Volcán Victoria","7. Proyecto final"]
+];
 var TOTAL_COFRES = 64, TOTAL_TRAJES = 16, SITIO = 'https://enzou.github.io/compu-7ebi-2027/mundo/';
 var H_EST = ['Código', 'PIN', 'Nombre', 'Grupo', 'Activo'];
 var H_RES = ['Código', 'Nombre', 'Grupo', 'Nivel', 'XP', 'Misiones', 'Estrellas', 'Cofres', 'Última vez'];
 var H_DET = ['Código', 'Nombre', 'Grupo', 'Módulo', 'Semana', 'Misión', 'Tema', 'Estrellas', 'Veces jugada', 'Menor cantidad de errores', 'Primera vez'];
+
+var H_ISL = ['Isla', 'Unidad', 'Clave', 'Habilitada'];
 
 /* ───────── Menú ───────── */
 function onOpen() {
@@ -64,6 +76,8 @@ function onOpen() {
     .addItem('1. Preparar la planilla', 'preparar')
     .addItem('2. Generar códigos y PIN', 'generarCodigos')
     .addItem('3. Tarjetas para imprimir', 'tarjetas')
+    .addSeparator()
+    .addItem('Cambiar las claves de las islas', 'cambiarClaves')
     .addSeparator()
     .addItem('Actualizar resultados', 'actualizar')
     .addItem('Descargar CSV', 'descargarCsv')
@@ -84,7 +98,7 @@ function hoja_(nombre, titulos) {
   return s;
 }
 /* Columnas que son texto: evita que Sheets convierta "7-01" en fecha, "7E-01" en número o pierda ceros del PIN. */
-var TEXTO = { Estudiantes: [1, 5], Resultados: [1, 3], Detalle: [1, 7], _Progreso: [1, 2] };
+var TEXTO = { Islas: [1, 4], Estudiantes: [1, 5], Resultados: [1, 3], Detalle: [1, 7], _Progreso: [1, 2] };
 /* Escribe filas desde la fila f. Agranda la hoja si hace falta. */
 function pon_(s, f, filas) {
   if (!filas.length) return; var ancho = filas[0].length, x = TEXTO[s.getName()];
@@ -98,10 +112,32 @@ function progreso_() { return hoja_('_Progreso', ['Código', 'Datos', 'Actualiza
 function preparar() {
   var e = hoja_('Estudiantes', H_EST);
   e.getRange(2, 1, e.getMaxRows() - 1, 5).setNumberFormat('@');
-  hoja_('Resultados', titulosRes_()); hoja_('Detalle', H_DET);
+  hojaIslas_(); hoja_('Resultados', titulosRes_()); hoja_('Detalle', H_DET);
   progreso_().hideSheet(); secreto_();
   libro_().setActiveSheet(e);
-  SpreadsheetApp.getUi().alert('Listo. Completá las columnas Nombre y Grupo en la hoja Estudiantes y después usá "Generar códigos y PIN".');
+  SpreadsheetApp.getUi().alert('Listo. En la hoja Islas están las claves. En la hoja Estudiantes completá Nombre y Grupo y después usá "Generar códigos y PIN".');
+}
+
+/* Hoja Islas: una fila por unidad. Se juega con la clave; con "no" en Habilitada nadie entra; sin clave, entran todos. */
+function hojaIslas_() {
+  var s = libro_().getSheetByName('Islas'); if (s) return s;
+  s = hoja_('Islas', H_ISL); pon_(s, 2, ISLAS.map(function (i) { return [i[1], i[2], clave_(), 'sí']; }));
+  s.setColumnWidth(1, 150); s.setColumnWidth(2, 220); return s;
+}
+function clave_() {
+  var p = ['LUPA', 'NUBE', 'PIXEL', 'ROBOT', 'CABLE', 'MOUSE', 'FARO', 'COMETA', 'TECLA', 'CHIP', 'RADAR', 'PUENTE', 'MAPA', 'CODIGO', 'ANTENA', 'BRUJULA'], n = parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 8), 16);
+  return p[n % p.length] + '-' + ('00' + Math.floor(n / 16) % 1000).slice(-3);
+}
+function islas_() {
+  var s = libro_().getSheetByName('Islas'), n = s ? s.getLastRow() - 1 : 0, v = n > 0 ? s.getRange(2, 1, n, 4).getValues() : [];
+  return ISLAS.map(function (i) {
+    var f = v.filter(function (x) { return limpio_(x[0]) === limpio_(i[1]); })[0];
+    return { id: i[0], clave: f ? limpio_(f[2]) : '', abierta: !!f && !/^no$/i.test(String(f[3]).trim()) };
+  });
+}
+function cambiarClaves() {
+  var ui = SpreadsheetApp.getUi(); if (ui.alert('Todas las islas van a tener una clave nueva y las anteriores dejan de servir. El avance no se pierde. ¿Seguimos?', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  var s = hojaIslas_(), n = s.getLastRow() - 1; s.getRange(2, 3, n, 1).setValues(s.getRange(2, 1, n, 1).getValues().map(function () { return [clave_()]; })); aviso_('Listo. Las claves nuevas están en la hoja Islas.');
 }
 
 function generarCodigos() {
@@ -134,6 +170,8 @@ function doPost(e) {
     var p = JSON.parse(e.postData.contents);
     if (p.a === 'entra') return json_(entra_(p));
     if (p.a === 'guarda') return json_(guarda_(p));
+    if (p.a === 'isla') return json_(isla_(p));
+    if (p.a === 'islas') return json_({ ok: true, i: abiertas_(p.v || {}) });
     return json_({ ok: false, e: 'pedido' });
   } catch (x) { console.error(x); return json_({ ok: false, e: 'error' }); }
 }
@@ -146,6 +184,17 @@ function entra_(p) {
   if (!est || est.sinPin || !est.activo || est.pin !== String(p.p || '').trim()) { cache.put(k, String(mal + 1), 1800); return { ok: false, e: 'datos' }; }
   cache.remove(k);
   return { ok: true, c: est.codigo, t: firma_(est, Date.now() + 12 * 3600e3), d: lee_(est.id).d };
+}
+/* Pase de una isla: vale mientras no cambien su clave. */
+function pase_(i) { return i.clave ? Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature('isla|' + i.id + '|' + i.clave, secreto_())).slice(0, 16) : 'libre'; }
+function abiertas_(v) { var o = {}; islas_().forEach(function (i) { var p = pase_(i); if (i.abierta && (!i.clave || v[i.id] === p)) o[i.id] = p; }); return o; }
+function isla_(p) {
+  var k = limpio_(p.k || '').slice(0, 30), q = limpio_(p.c || '').slice(0, 20), cache = CacheService.getScriptCache(), c = 'isla' + q, mal = +cache.get(c) || 0;
+  if (mal >= (q ? 20 : 300)) return { ok: false, e: 'bloqueado' }; /* sin cuenta el límite es de todo el grupo */
+  var i = islas_().filter(function (x) { return k && x.clave === k; });
+  if (!i.length) { cache.put(c, String(mal + 1), 600); return { ok: false, e: 'datos' }; }
+  i = i.filter(function (x) { return x.abierta; }); if (!i.length) return { ok: false, e: 'cerrada' };
+  var v = {}; i.forEach(function (x) { v[x.id] = pase_(x); }); return { ok: true, i: v };
 }
 function secreto_() { var q = PropertiesService.getScriptProperties(), s = q.getProperty('secreto'); if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); q.setProperty('secreto', s); } return s; }
 function firma_(est, hasta) { return hasta + '.' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(est.id + '|' + est.pin + '|' + hasta, secreto_())); }
@@ -169,21 +218,23 @@ function lee_(id) {
 }
 /* Solo entran números dentro de rango y misiones que existen. */
 function valida_(d) {
-  var o = { est: {}, cof: [], traje: 0, reg: {} }, ent = function (x, a, b) { x = Math.floor(+x); return x >= a ? Math.min(x, b) : a; };
+  var o = { est: {}, cof: [], traje: 0, reg: {}, isl: {} }, ent = function (x, a, b) { x = Math.floor(+x); return x >= a ? Math.min(x, b) : a; };
   MISIONES.forEach(function (m) {
     var e = ent((d.est || {})[m[0]], 0, 3), r = (d.reg || {})[m[0]]; if (!e) return; o.est[m[0]] = e;
     if (Array.isArray(r)) o.reg[m[0]] = [ent(r[0], 1, 999), ent(r[1], 0, 999), /^\d{4}-\d\d-\d\d$/.test(r[2]) ? r[2] : ''];
   });
   (Array.isArray(d.cof) ? d.cof : []).forEach(function (c) { if (c === Math.floor(c) && c >= 0 && c < TOTAL_COFRES && o.cof.indexOf(c) < 0) o.cof.push(c); });
+  ISLAS.forEach(function (i) { var x = (d.isl || {})[i[0]]; if (typeof x === 'string' && /^[\w-]{4,24}$/.test(x)) o.isl[i[0]] = x; });
   o.traje = ent(d.traje, 0, TOTAL_TRAJES - 1); return o;
 }
 /* Nunca se pierde avance: queda lo mejor de cada lado. */
 function junta_(a, b) {
-  var o = { est: {}, cof: a.cof.slice(), traje: b.traje, reg: {} };
+  var o = { est: {}, cof: a.cof.slice(), traje: b.traje, reg: {}, isl: {} };
   MISIONES.forEach(function (m) {
     var k = m[0], e = Math.max(a.est[k] || 0, b.est[k] || 0), x = a.reg[k], y = b.reg[k]; if (!e) return; o.est[k] = e;
     if (x && y) o.reg[k] = [Math.max(x[0], y[0]), Math.min(x[1], y[1]), [x[2], y[2]].filter(Boolean).sort()[0] || '']; else if (x || y) o.reg[k] = x || y;
   });
+  ISLAS.forEach(function (i) { var x = b.isl[i[0]] || a.isl[i[0]]; if (x) o.isl[i[0]] = x; });
   b.cof.forEach(function (c) { if (o.cof.indexOf(c) < 0) o.cof.push(c); }); return o;
 }
 
